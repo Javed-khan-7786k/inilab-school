@@ -12,6 +12,8 @@ import {
   collectFeeAndGenerateReceipt,
   getReceipts,
   getReceiptById,
+  updateReceipt,
+  deleteReceipt,
 } from "../controllers/feeController.js";
 
 const router = express.Router();
@@ -21,7 +23,7 @@ router.route("/structure").get(getFeeStructure).put(updateFeeStructure);
 router.get("/search-students", searchStudents);
 router.post("/collect", collectFeeAndGenerateReceipt);
 router.get("/receipts", getReceipts);
-router.get("/receipts/:id", getReceiptById);
+router.route("/receipts/:id").get(getReceiptById).put(updateReceipt).delete(deleteReceipt);
 router.get("/student/:studentId", getFeeByStudentId);
 
 // Base resource routes

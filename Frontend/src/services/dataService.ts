@@ -638,6 +638,9 @@ export const dataService = {
   async getFeeStructure(className?: string): Promise<any> {
     return feeApi.getStructure(className);
   },
+  async updateFeeStructure(data: any): Promise<any> {
+    return feeApi.updateStructure(data);
+  },
   async searchFeeStudents(query: string): Promise<StudentFeeSearchResult[]> {
     return feeApi.searchStudents(query);
   },
@@ -649,6 +652,12 @@ export const dataService = {
   },
   async getFeeReceiptById(id: string): Promise<FeeReceipt> {
     return feeApi.getReceiptById(id);
+  },
+  async updateFeeReceipt(id: string, data: Partial<FeeReceipt>): Promise<FeeReceipt> {
+    return feeApi.updateReceipt(id, data);
+  },
+  async deleteFeeReceipt(id: string): Promise<void> {
+    return feeApi.deleteReceipt(id);
   }
 };
 

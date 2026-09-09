@@ -52,6 +52,11 @@ export const feeApi = {
     return res.data.data;
   },
 
+  updateStructure: async (data: any): Promise<any> => {
+    const res = await api.put("/structure", data);
+    return res.data.data;
+  },
+
   searchStudents: async (query: string): Promise<StudentFeeSearchResult[]> => {
     const res = await api.get("/search-students", { params: { query } });
     return res.data.data;
@@ -87,5 +92,14 @@ export const feeApi = {
   getReceiptById: async (id: string): Promise<FeeReceipt> => {
     const res = await api.get(`/receipts/${id}`);
     return res.data.data;
+  },
+
+  updateReceipt: async (id: string, data: Partial<FeeReceipt>): Promise<FeeReceipt> => {
+    const res = await api.put(`/receipts/${id}`, data);
+    return res.data.data;
+  },
+
+  deleteReceipt: async (id: string): Promise<void> => {
+    await api.delete(`/receipts/${id}`);
   },
 };

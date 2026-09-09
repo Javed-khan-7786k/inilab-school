@@ -399,6 +399,9 @@ export const feeService = {
 
     // Create FeeReceipt document in MongoDB
     const calculatedSubTotal = Number(subTotal) || items.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
+    const balanceDueValue = fee.totalDue;
+    const computedStatus = balanceDueValue <= 0 ? "Paid" : paidAmountNumber > 0 ? "Partially Paid" : "Unpaid";
+
     const receipt = await FeeReceipt.create({
       receiptNo,
       studentId: student._id,
@@ -407,6 +410,8 @@ export const feeService = {
       className: student.className,
       sectionName: student.sectionName || "A",
       fatherName: student.fatherName || "",
+      studentPhone: student.phone || student.mobile || "",
+      parentPhone: student.parentPhone || student.guardianPhone || student.phone || "",
       academicYear,
       schoolName: schoolProf.name || "KanakLabs School",
       schoolAddress: schoolProf.address || "",
@@ -424,7 +429,8 @@ export const feeService = {
       discount: Number(discount) || 0,
       fine: Number(fine) || 0,
       totalPaid: paidAmountNumber,
-      balanceDue: fee.totalDue,
+      balanceDue: balanceDueValue,
+      paymentStatus: computedStatus,
       paymentMode,
       transactionId: transactionId || "",
       remarks: remarks || "",
@@ -432,6 +438,77 @@ export const feeService = {
     });
 
     return receipt;
+  },
+
+  // Update existing receipt in MongoDB and adjust student ledger
+  async updateReceipt(id, updateData) {
+    const existing = await FeeReceipt.findById(id);
+    if (!existing) throw new ApiError(404, "Receipt not found");
+
+    if (updateData.items) existing.items = updateData.items;
+    if (updateData.subTotal !== undefined) existing.subTotal = Number(updateData.subTotal);
+    if (updateData.discount !== undefined) existing.discount = Number(updateData.discount);
+    if (updateData.fine !== undefined) existing.fine = Number(updateData.fine);
+    if (updateData.totalPaid !== undefined) existing.totalPaid = Number(updateData.totalPaid);
+    if (updateData.balanceDue !== undefined) existing.balanceDue = Number(updateData.balanceDue);
+    if (updateData.paymentMode) existing.paymentMode = updateData.paymentMode;
+    if (updateData.transactionId !== undefined) existing.transactionId = updateData.transactionId;
+    if (updateData.remarks !== undefined) existing.remarks = updateData.remarks;
+    if (updateData.collectedBy) existing.collectedBy = updateData.collectedBy;
+    if (updateData.paymentDate) existing.paymentDate = new Date(updateData.paymentDate);
+    if (updateData.studentPhone !== undefined) existing.studentPhone = updateData.studentPhone;
+    if (updateData.parentPhone !== undefined) existing.parentPhone = updateData.parentPhone;
+
+    // Recalculate subTotal if items modified
+    if (updateData.items && updateData.subTotal === undefined) {
+      existing.subTotal = existing.items.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
+    }
+
+    // Set paymentStatus
+    if (updateData.paymentStatus) {
+      existing.paymentStatus = updateData.paymentStatus;
+    } else {
+      existing.paymentStatus = existing.balanceDue <= 0 ? "Paid" : existing.totalPaid > 0 ? "Partially Paid" : "Unpaid";
+    }
+
+    await existing.save();
+
+    // Recalculate master Fee ledger for student
+    if (existing.studentId) {
+      const studentReceipts = await FeeReceipt.find({ studentId: existing.studentId });
+      const feeLedger = await Fee.findOne({ studentId: existing.studentId });
+      if (feeLedger) {
+        const totalPaidAll = studentReceipts.reduce((acc, r) => acc + (Number(r.totalPaid) || 0), 0);
+        feeLedger.totalPaid = totalPaidAll;
+        feeLedger.totalDue = Math.max(0, (Number(feeLedger.totalFee) || 0) - totalPaidAll);
+        feeLedger.status = feeLedger.totalDue === 0 ? "Paid" : feeLedger.totalPaid > 0 ? "Partial" : "Unpaid";
+        await feeLedger.save();
+      }
+    }
+
+    return existing;
+  },
+
+  // Delete receipt from MongoDB
+  async deleteReceipt(id) {
+    const existing = await FeeReceipt.findById(id);
+    if (!existing) throw new ApiError(404, "Receipt not found");
+
+    const studentId = existing.studentId;
+    await FeeReceipt.findByIdAndDelete(id);
+
+    // Recalculate master Fee ledger for student
+    if (studentId) {
+      const studentReceipts = await FeeReceipt.find({ studentId });
+      const feeLedger = await Fee.findOne({ studentId });
+      if (feeLedger) {
+        const totalPaidAll = studentReceipts.reduce((acc, r) => acc + (Number(r.totalPaid) || 0), 0);
+        feeLedger.totalPaid = totalPaidAll;
+        feeLedger.totalDue = Math.max(0, (Number(feeLedger.totalFee) || 0) - totalPaidAll);
+        feeLedger.status = feeLedger.totalDue === 0 ? "Paid" : feeLedger.totalPaid > 0 ? "Partial" : "Unpaid";
+        await feeLedger.save();
+      }
+    }
   },
 
   // Query receipts directly from MongoDB
@@ -459,7 +536,7 @@ export const feeService = {
   async getReceiptById(id) {
     const receipt = await FeeReceipt.findById(id).populate(
       "studentId",
-      "name roll className sectionName photo fatherName address state pinCode"
+      "name roll className sectionName photo fatherName phone parentPhone mobile guardianPhone address state pinCode"
     );
     if (!receipt) throw new ApiError(404, "Receipt not found");
     return receipt;

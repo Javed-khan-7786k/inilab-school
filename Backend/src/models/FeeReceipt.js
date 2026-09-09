@@ -32,6 +32,13 @@ const feeReceiptSchema = new mongoose.Schema(
     fine: { type: Number, default: 0 },
     totalPaid: { type: Number, required: true },
     balanceDue: { type: Number, default: 0 },
+    paymentStatus: {
+      type: String,
+      enum: ["Paid", "Partially Paid", "Unpaid", "Overdue", "Refunded"],
+      default: "Paid",
+    },
+    studentPhone: { type: String, default: "" },
+    parentPhone: { type: String, default: "" },
     paymentMode: {
       type: String,
       enum: ["Cash", "UPI / Online", "Cheque", "Bank Transfer", "Card"],

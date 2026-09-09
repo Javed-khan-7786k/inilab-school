@@ -483,9 +483,11 @@ export interface FeeHeadItem {
   headName: string;
   term: string;
   period?: string;
-  amount: number;
+  amount?: number;
+  defaultAmount?: number;
   isSelected?: boolean;
   isTuition?: boolean;
+  description?: string;
 }
 
 export interface FeeReceiptItem {
@@ -504,6 +506,8 @@ export interface FeeReceipt {
   className: string;
   sectionName: string;
   fatherName?: string;
+  studentPhone?: string;
+  parentPhone?: string;
   academicYear: string;
   schoolName?: string;
   schoolAddress?: string;
@@ -517,11 +521,26 @@ export interface FeeReceipt {
   fine: number;
   totalPaid: number;
   balanceDue: number;
+  paymentStatus?: "Paid" | "Partially Paid" | "Unpaid" | "Overdue" | "Refunded";
   paymentMode: "Cash" | "UPI / Online" | "Cheque" | "Bank Transfer" | "Card";
   transactionId?: string;
   remarks?: string;
   collectedBy: string;
   createdAt?: string;
+}
+
+export interface ClassRateItem {
+  className: string;
+  tuitionAmount: number;
+}
+
+export interface FeeStructureData {
+  id?: string;
+  name?: string;
+  academicYear?: string;
+  feeHeads: FeeHeadItem[];
+  classRates: ClassRateItem[];
+  isActive?: boolean;
 }
 
 export interface StudentFeeSearchResult {

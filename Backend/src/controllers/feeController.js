@@ -70,3 +70,13 @@ export const getReceiptById = asyncHandler(async (req, res) => {
   const receipt = await feeService.getReceiptById(req.params.id);
   res.status(200).json(new ApiResponse(200, "Receipt retrieved successfully", receipt));
 });
+
+export const updateReceipt = asyncHandler(async (req, res) => {
+  const receipt = await feeService.updateReceipt(req.params.id, req.body);
+  res.status(200).json(new ApiResponse(200, "Receipt updated successfully", receipt));
+});
+
+export const deleteReceipt = asyncHandler(async (req, res) => {
+  await feeService.deleteReceipt(req.params.id);
+  res.status(200).json(new ApiResponse(200, "Receipt deleted successfully", null));
+});

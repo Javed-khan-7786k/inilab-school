@@ -76,6 +76,7 @@ const iconMap: Record<string, React.ComponentType<Lucide.LucideProps>> = {
   "fa-money": Lucide.Banknote,
   "fa-shield": Lucide.Shield,
   "fa-question-circle": Lucide.HelpCircle,
+  "fa-whatsapp": Lucide.MessageSquare,
 };
 
 interface IconProps {
