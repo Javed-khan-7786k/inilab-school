@@ -410,8 +410,8 @@ export const feeService = {
       className: student.className,
       sectionName: student.sectionName || "A",
       fatherName: student.fatherName || "",
-      studentPhone: student.phone || student.mobile || "",
-      parentPhone: student.parentPhone || student.guardianPhone || student.phone || "",
+      studentPhone: student.fatherContact || student.motherContact || "",
+      parentPhone: student.fatherContact || student.motherContact || "",
       academicYear,
       schoolName: schoolProf.name || "KanakLabs School",
       schoolAddress: schoolProf.address || "",
@@ -546,7 +546,7 @@ export const feeService = {
   async getReceiptById(id) {
     const receipt = await FeeReceipt.findById(id).populate(
       "studentId",
-      "name roll className sectionName photo fatherName phone parentPhone mobile guardianPhone address state pinCode"
+      "name roll className sectionName photo fatherName fatherContact motherContact address state pinCode"
     );
     if (!receipt) throw new ApiError(404, "Receipt not found");
     return receipt;
