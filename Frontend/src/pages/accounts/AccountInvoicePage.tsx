@@ -205,34 +205,66 @@ Thank you for your payment!`;
     window.print();
   };
 
+  // Helper to automatically compute balance due & payment status
+  const computeStatusAndBalance = (
+    subTotal: number,
+    totalPaid: number,
+    discount: number,
+    fine: number
+  ) => {
+    const netPayable = Math.max(0, subTotal - discount + fine);
+    const balanceDue = Math.max(0, netPayable - totalPaid);
+    let paymentStatus: "Paid" | "Partially Paid" | "Unpaid" = "Unpaid";
+
+    if (balanceDue <= 0 && totalPaid > 0) {
+      paymentStatus = "Paid";
+    } else if (totalPaid > 0 && balanceDue > 0) {
+      paymentStatus = "Partially Paid";
+    } else {
+      paymentStatus = "Unpaid";
+    }
+
+    return { balanceDue, paymentStatus };
+  };
+
   // Items manipulation inside Edit Modal
   const handleEditItemChange = (index: number, field: keyof FeeReceiptItem, value: any) => {
     const newItems = [...editForm.items];
     newItems[index] = { ...newItems[index], [field]: value };
     const newSubTotal = newItems.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
+    const { balanceDue, paymentStatus } = computeStatusAndBalance(newSubTotal, Number(editForm.totalPaid), Number(editForm.discount), Number(editForm.fine));
     setEditForm({
       ...editForm,
       items: newItems,
       subTotal: newSubTotal,
-      balanceDue: Math.max(0, newSubTotal - Number(editForm.totalPaid) - Number(editForm.discount) + Number(editForm.fine)),
+      balanceDue,
+      paymentStatus,
     });
   };
 
   const handleAddEditItem = () => {
+    const newItems = [...editForm.items, { headName: "Fee Item", term: "Monthly", period: "", amount: 0 }];
+    const newSubTotal = newItems.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
+    const { balanceDue, paymentStatus } = computeStatusAndBalance(newSubTotal, Number(editForm.totalPaid), Number(editForm.discount), Number(editForm.fine));
     setEditForm({
       ...editForm,
-      items: [...editForm.items, { headName: "Fee Item", term: "Monthly", period: "", amount: 0 }],
+      items: newItems,
+      subTotal: newSubTotal,
+      balanceDue,
+      paymentStatus,
     });
   };
 
   const handleRemoveEditItem = (index: number) => {
     const newItems = editForm.items.filter((_, idx) => idx !== index);
     const newSubTotal = newItems.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
+    const { balanceDue, paymentStatus } = computeStatusAndBalance(newSubTotal, Number(editForm.totalPaid), Number(editForm.discount), Number(editForm.fine));
     setEditForm({
       ...editForm,
       items: newItems,
       subTotal: newSubTotal,
-      balanceDue: Math.max(0, newSubTotal - Number(editForm.totalPaid) - Number(editForm.discount) + Number(editForm.fine)),
+      balanceDue,
+      paymentStatus,
     });
   };
 
@@ -689,7 +721,11 @@ Thank you for your payment!`;
                 label={t("Subtotal (₹)")}
                 type="number"
                 value={editForm.subTotal}
-                onChange={(e) => setEditForm({ ...editForm, subTotal: Number(e.target.value) })}
+                onChange={(e) => {
+                  const sub = Number(e.target.value);
+                  const { balanceDue, paymentStatus } = computeStatusAndBalance(sub, editForm.totalPaid, editForm.discount, editForm.fine);
+                  setEditForm({ ...editForm, subTotal: sub, balanceDue, paymentStatus });
+                }}
               />
             </div>
             <div>
@@ -697,7 +733,11 @@ Thank you for your payment!`;
                 label={t("Discount (₹)")}
                 type="number"
                 value={editForm.discount}
-                onChange={(e) => setEditForm({ ...editForm, discount: Number(e.target.value) })}
+                onChange={(e) => {
+                  const disc = Number(e.target.value);
+                  const { balanceDue, paymentStatus } = computeStatusAndBalance(editForm.subTotal, editForm.totalPaid, disc, editForm.fine);
+                  setEditForm({ ...editForm, discount: disc, balanceDue, paymentStatus });
+                }}
               />
             </div>
             <div>
@@ -705,7 +745,11 @@ Thank you for your payment!`;
                 label={t("Fine (₹)")}
                 type="number"
                 value={editForm.fine}
-                onChange={(e) => setEditForm({ ...editForm, fine: Number(e.target.value) })}
+                onChange={(e) => {
+                  const fn = Number(e.target.value);
+                  const { balanceDue, paymentStatus } = computeStatusAndBalance(editForm.subTotal, editForm.totalPaid, editForm.discount, fn);
+                  setEditForm({ ...editForm, fine: fn, balanceDue, paymentStatus });
+                }}
               />
             </div>
             <div>
@@ -713,13 +757,11 @@ Thank you for your payment!`;
                 label={t("Total Paid (₹)")}
                 type="number"
                 value={editForm.totalPaid}
-                onChange={(e) =>
-                  setEditForm({
-                    ...editForm,
-                    totalPaid: Number(e.target.value),
-                    balanceDue: Math.max(0, editForm.subTotal - Number(e.target.value) - editForm.discount + editForm.fine),
-                  })
-                }
+                onChange={(e) => {
+                  const paid = Number(e.target.value);
+                  const { balanceDue, paymentStatus } = computeStatusAndBalance(editForm.subTotal, paid, editForm.discount, editForm.fine);
+                  setEditForm({ ...editForm, totalPaid: paid, balanceDue, paymentStatus });
+                }}
               />
             </div>
           </div>
@@ -730,7 +772,11 @@ Thank you for your payment!`;
                 label={t("Balance Due (₹)")}
                 type="number"
                 value={editForm.balanceDue}
-                onChange={(e) => setEditForm({ ...editForm, balanceDue: Number(e.target.value) })}
+                onChange={(e) => {
+                  const bal = Number(e.target.value);
+                  const status: "Paid" | "Partially Paid" | "Unpaid" = bal <= 0 && editForm.totalPaid > 0 ? "Paid" : editForm.totalPaid > 0 ? "Partially Paid" : "Unpaid";
+                  setEditForm({ ...editForm, balanceDue: bal, paymentStatus: status });
+                }}
               />
             </div>
             <div>

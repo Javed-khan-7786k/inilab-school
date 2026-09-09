@@ -464,11 +464,21 @@ export const feeService = {
       existing.subTotal = existing.items.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
     }
 
-    // Set paymentStatus
-    if (updateData.paymentStatus) {
+    // Auto-calculate balanceDue if totalPaid, discount, fine, or subTotal updated
+    const netPayable = Math.max(0, (Number(existing.subTotal) || 0) - (Number(existing.discount) || 0) + (Number(existing.fine) || 0));
+    existing.balanceDue = Math.max(0, netPayable - (Number(existing.totalPaid) || 0));
+
+    // Automatically modify paymentStatus based on numbers unless explicitly overridden
+    if (updateData.paymentStatus && !updateData.totalPaid && !updateData.discount && !updateData.fine) {
       existing.paymentStatus = updateData.paymentStatus;
     } else {
-      existing.paymentStatus = existing.balanceDue <= 0 ? "Paid" : existing.totalPaid > 0 ? "Partially Paid" : "Unpaid";
+      if (existing.balanceDue <= 0 && existing.totalPaid > 0) {
+        existing.paymentStatus = "Paid";
+      } else if (existing.totalPaid > 0 && existing.balanceDue > 0) {
+        existing.paymentStatus = "Partially Paid";
+      } else {
+        existing.paymentStatus = "Unpaid";
+      }
     }
 
     await existing.save();
