@@ -186,6 +186,14 @@ const FeeDashboard: React.FC = () => {
               >
                 <Icon name="fa-history" /> {t("Receipts History")}
               </Button>
+
+              <Button
+                variant="secondary"
+                className="flex items-center gap-2 text-xs font-semibold py-2 px-3.5 cursor-pointer"
+                onClick={() => navigate("/dashboard/account/fee-types")}
+              >
+                <Icon name="fa-cogs" /> {t("Fee Structure Setup")}
+              </Button>
             </div>
           </div>
 

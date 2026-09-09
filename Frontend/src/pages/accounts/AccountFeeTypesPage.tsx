@@ -8,10 +8,14 @@ import { Select } from "../../components/ui/Select";
 import { Spinner } from "../../components/ui/Spinner";
 import { dataService } from "../../services/dataService";
 import { useLanguage } from "../../context/LanguageContext";
+import { authService } from "../../services/authService";
 import type { FeeHeadItem, ClassRateItem, ClassItem } from "../../types";
 
 export function AccountFeeTypesPage() {
   const { t } = useLanguage();
+  const userRole = (authService.getUserRole() || "admin").toLowerCase();
+  const isAdmin = userRole === "admin" || userRole === "administrator" || userRole === "superadmin";
+
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"heads" | "rates">("heads");
 
@@ -65,6 +69,10 @@ export function AccountFeeTypesPage() {
   }, []);
 
   const handleSaveStructure = async () => {
+    if (!isAdmin) {
+      alert(t("Access Restricted: Only Administrator users can save or update the school Fee Structure."));
+      return;
+    }
     try {
       await dataService.updateFeeStructure({
         name: structureName,
@@ -83,6 +91,10 @@ export function AccountFeeTypesPage() {
   // Add new Fee Head
   const handleAddFeeHead = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAdmin) {
+      alert(t("Access Restricted: Only Administrator users can add fee heads."));
+      return;
+    }
     if (!newHeadName.trim()) {
       alert(t("Fee head name is required"));
       return;
@@ -105,12 +117,17 @@ export function AccountFeeTypesPage() {
   };
 
   const handleRemoveFeeHead = (index: number) => {
+    if (!isAdmin) {
+      alert(t("Access Restricted: Only Administrator users can remove fee heads."));
+      return;
+    }
     if (window.confirm(t("Remove this Fee Head?"))) {
       setFeeHeads(feeHeads.filter((_, idx) => idx !== index));
     }
   };
 
   const handleRateChange = (className: string, amount: number) => {
+    if (!isAdmin) return;
     const updated = classRates.map((cr) =>
       cr.className.toLowerCase() === className.toLowerCase() ? { ...cr, tuitionAmount: amount } : cr
     );
@@ -126,7 +143,7 @@ export function AccountFeeTypesPage() {
       <PageHeaderBar titleKey="Fee Structure & Fee Types Setup" iconName="fa-cogs" breadcrumbLabel="Fee Setup" />
 
       <div className="p-5 bg-bodyBg space-y-6">
-        {/* Module Setup Status Banner */}
+        {/* Module Setup Status & Admin Permission Banner */}
         <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-[4px] p-4 flex items-start gap-3 shadow-xs">
           <div className="p-2 bg-blue-600 text-white rounded-lg shrink-0 mt-0.5">
             <Icon name="fa-info-circle" className="text-lg" />
@@ -139,12 +156,25 @@ export function AccountFeeTypesPage() {
               <span className="bg-blue-200 text-blue-900 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">
                 Active Setup & Design
               </span>
+              <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase ${isAdmin ? "bg-green-100 text-green-800 border border-green-300" : "bg-amber-100 text-amber-800 border border-amber-300"}`}>
+                <Icon name={isAdmin ? "fa-shield" : "fa-lock"} className="mr-1" />
+                {isAdmin ? "Admin Setup Rights Granted" : "Read-Only (Admin Restricted)"}
+              </span>
             </div>
             <p className="text-xs text-blue-850 m-0 mt-1 leading-relaxed">
               This menu item and module is currently under active setup and design. Specific field requirements, database integrations, and workflow features will be enabled soon.
             </p>
           </div>
         </div>
+
+        {!isAdmin && (
+          <div className="bg-amber-50 border border-amber-300 rounded p-4 flex items-center gap-3 text-amber-900 text-xs font-semibold">
+            <Icon name="fa-exclamation-triangle" className="text-amber-600 text-lg" />
+            <div>
+              <span className="font-bold">Access Restricted:</span> Only Administrator users can modify or save the school Fee Structure & Class Tuition Rates. You are currently viewing in read-only mode.
+            </div>
+          </div>
+        )}
 
         {/* Top Header Card */}
         <div className="bg-white p-5 rounded-[3px] border border-[#e1e1e1] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -157,9 +187,15 @@ export function AccountFeeTypesPage() {
             </p>
           </div>
 
-          <Button variant="success" onClick={handleSaveStructure} className="inline-flex items-center gap-2">
-            <Icon name="fa-save" /> {t("Save Fee Structure to DB")}
-          </Button>
+          {isAdmin ? (
+            <Button variant="success" onClick={handleSaveStructure} className="inline-flex items-center gap-2">
+              <Icon name="fa-save" /> {t("Save Fee Structure to DB")}
+            </Button>
+          ) : (
+            <span className="text-xs font-bold text-gray-400 italic px-3 py-1 bg-gray-100 rounded border border-gray-200">
+              <Icon name="fa-lock" className="mr-1" /> Admin Only (Save Disabled)
+            </span>
+          )}
         </div>
 
         {/* Tab Buttons */}
