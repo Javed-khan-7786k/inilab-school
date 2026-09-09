@@ -76,7 +76,12 @@ import {
   MessageMailPage,
   ProductLicensePage,
   SettingsMainPage,
-  
+  AccountFeeTypesPage,
+  AccountInvoicePage,
+  AccountGlobalPaymentPage,
+  AccountExpensePage,
+  AccountIncomePage,
+  AccountPaymentHistoryPage,
 } from "./pages";
 import FeeDashboard from "./pages/fee/FeeDashboard";
 import FeeViewPage from "./pages/fee/FeeViewPage";
@@ -1037,6 +1042,72 @@ function App() {
             element={
               <ProtectedRoute>
                 <FeeViewPage />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Account Routes */}
+          <Route
+            path="/dashboard/account/fee-types"
+            element={
+              <ProtectedRoute>
+                <AccountFeeTypesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/account/fee-type"
+            element={
+              <ProtectedRoute>
+                <AccountFeeTypesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/account/fee-heads"
+            element={
+              <ProtectedRoute>
+                <AccountFeeTypesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/account/invoice"
+            element={
+              <ProtectedRoute>
+                <AccountInvoicePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/account/payment-history"
+            element={
+              <ProtectedRoute>
+                <AccountPaymentHistoryPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/account/global-payment"
+            element={
+              <ProtectedRoute>
+                <AccountGlobalPaymentPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/account/expense"
+            element={
+              <ProtectedRoute>
+                <AccountExpensePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/account/income"
+            element={
+              <ProtectedRoute>
+                <AccountIncomePage />
               </ProtectedRoute>
             }
           />
