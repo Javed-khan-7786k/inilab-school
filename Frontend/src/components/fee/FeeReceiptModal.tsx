@@ -44,6 +44,53 @@ export const FeeReceiptModal: React.FC<FeeReceiptModalProps> = ({
     window.print();
   };
 
+  const handleShareWhatsApp = () => {
+    const rawPhone = receipt.parentPhone || receipt.studentPhone || "";
+    let cleanPhone = rawPhone.replace(/[^\d]/g, "");
+
+    // Add India country code (91) if a plain 10-digit number was stored
+    if (cleanPhone.length === 10) {
+      cleanPhone = "91" + cleanPhone;
+    }
+
+    if (!cleanPhone) {
+      window.alert("No registered WhatsApp number found for this student/parent.");
+      return;
+    }
+
+    const itemsSummary = (receipt.items || [])
+      .map((it) => `• ${it.headName} (${it.term}): ₹${Number(it.amount).toLocaleString("en-IN")}`)
+      .join("\n");
+
+    const message = `*FEE PAYMENT RECEIPT - ${schoolName.toUpperCase()}*
+----------------------------------------
+*Receipt No:* ${receipt.receiptNo}
+*Date:* ${new Date(receipt.paymentDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+
+*Student Details:*
+Name: ${receipt.studentName}
+Class: ${receipt.className} (${receipt.sectionName})
+Roll No: ${receipt.roll}
+Father's Name: ${receipt.fatherName || "N/A"}
+
+*Fee Breakdown:*
+${itemsSummary}
+
+----------------------------------------
+*Subtotal:* ₹${receipt.subTotal.toLocaleString("en-IN")}
+*Discount:* ₹${receipt.discount.toLocaleString("en-IN")}
+*Fine:* ₹${receipt.fine.toLocaleString("en-IN")}
+*Total Paid:* ₹${receipt.totalPaid.toLocaleString("en-IN")}
+*Balance Due:* ₹${receipt.balanceDue.toLocaleString("en-IN")}
+*Payment Status:* *${receipt.paymentStatus || (receipt.balanceDue <= 0 ? "PAID" : "PARTIALLY PAID")}* (${receipt.paymentMode})
+----------------------------------------
+Thank you for your payment!`;
+
+    const encoded = encodeURIComponent(message);
+    const waUrl = `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encoded}`;
+    window.open(waUrl, "_blank");
+  };
+
   const handleDownloadPDF = () => {
     try {
       const doc = new jsPDF();
@@ -353,6 +400,13 @@ export const FeeReceiptModal: React.FC<FeeReceiptModalProps> = ({
             onClick={handleDownloadPDF}
           >
             <Icon name="fa-file-pdf-o" /> Download PDF
+          </Button>
+          <Button
+            variant="success"
+            className="flex items-center gap-2 px-4 !bg-[#25D366] hover:!bg-[#1ebe57] !border-[#25D366]"
+            onClick={handleShareWhatsApp}
+          >
+            <Icon name="fa-whatsapp" /> Share on WhatsApp
           </Button>
           <Button
             variant="primary"
