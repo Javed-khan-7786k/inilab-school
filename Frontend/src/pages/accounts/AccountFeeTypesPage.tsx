@@ -126,6 +126,26 @@ export function AccountFeeTypesPage() {
       <PageHeaderBar titleKey="Fee Structure & Fee Types Setup" iconName="fa-cogs" breadcrumbLabel="Fee Setup" />
 
       <div className="p-5 bg-bodyBg space-y-6">
+        {/* Module Setup Status Banner */}
+        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-[4px] p-4 flex items-start gap-3 shadow-xs">
+          <div className="p-2 bg-blue-600 text-white rounded-lg shrink-0 mt-0.5">
+            <Icon name="fa-info-circle" className="text-lg" />
+          </div>
+          <div className="flex-1">
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold text-blue-950 m-0 uppercase tracking-wide">
+                Account / Fee types Module
+              </h3>
+              <span className="bg-blue-200 text-blue-900 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">
+                Active Setup & Design
+              </span>
+            </div>
+            <p className="text-xs text-blue-850 m-0 mt-1 leading-relaxed">
+              This menu item and module is currently under active setup and design. Specific field requirements, database integrations, and workflow features will be enabled soon.
+            </p>
+          </div>
+        </div>
+
         {/* Top Header Card */}
         <div className="bg-white p-5 rounded-[3px] border border-[#e1e1e1] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
