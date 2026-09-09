@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ProtectedRoute } from "./components/common/ProtectedRoute";
 import { LanguageProvider } from "./context/LanguageContext";
+import { AlertProvider } from "./context/AlertContext";
 import {
   LoginPage,
   DashboardDispatcher,
@@ -90,9 +91,10 @@ import FeeReceiptsPage from "./pages/fee/FeeReceiptsPage";
 
 function App() {
   return (
-    <LanguageProvider>
-      <BrowserRouter>
-        <Routes>
+    <AlertProvider>
+      <LanguageProvider>
+        <BrowserRouter>
+          <Routes>
           {/* Public route */}
           <Route path="/login" element={<LoginPage />} />
 
@@ -1127,6 +1129,7 @@ function App() {
         </Routes>
       </BrowserRouter>
     </LanguageProvider>
+  </AlertProvider>
   );
 }
 

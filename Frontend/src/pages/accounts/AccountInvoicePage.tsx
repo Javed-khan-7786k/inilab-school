@@ -9,10 +9,12 @@ import { Modal } from "../../components/ui/Modal";
 import { Spinner } from "../../components/ui/Spinner";
 import { dataService } from "../../services/dataService";
 import { useLanguage } from "../../context/LanguageContext";
+import { useAlert } from "../../context/AlertContext";
 import type { FeeReceipt, FeeReceiptItem, ClassItem } from "../../types";
 
 export function AccountInvoicePage() {
   const { t } = useLanguage();
+  const { showToast, showAlert, showConfirm } = useAlert();
   const [loading, setLoading] = useState(true);
   const [receipts, setReceipts] = useState<FeeReceipt[]>([]);
   const [classList, setClassList] = useState<ClassItem[]>([]);
@@ -131,25 +133,31 @@ export function AccountInvoicePage() {
         parentPhone: editForm.parentPhone,
       });
 
-      alert(t("Receipt updated successfully in MongoDB!"));
+      showToast(t("Receipt updated successfully in MongoDB!"), "success");
       setEditModalOpen(false);
       fetchReceipts();
       if (selectedReceipt && selectedReceipt.id === updated.id) {
         setSelectedReceipt(updated);
       }
     } catch (err: any) {
-      alert(t("Error updating receipt: ") + (err.message || err));
+      showToast(t("Error updating receipt: ") + (err.message || err), "error");
     }
   };
 
   const handleDeleteReceipt = async (id: string) => {
-    if (window.confirm(t("Are you sure you want to delete this receipt? This will adjust student ledger balance."))) {
+    const confirmed = await showConfirm({
+      title: t("Delete Receipt"),
+      message: t("Are you sure you want to delete this receipt? This will adjust student ledger balance."),
+      confirmText: t("Delete Receipt"),
+      variant: "danger",
+    });
+    if (confirmed) {
       try {
         await dataService.deleteFeeReceipt(id);
-        alert(t("Receipt deleted successfully!"));
+        showToast(t("Receipt deleted successfully!"), "success");
         fetchReceipts();
       } catch (err: any) {
-        alert(t("Error deleting receipt: ") + (err.message || err));
+        showToast(t("Error deleting receipt: ") + (err.message || err), "error");
       }
     }
   };

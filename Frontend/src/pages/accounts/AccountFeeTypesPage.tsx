@@ -9,10 +9,12 @@ import { Spinner } from "../../components/ui/Spinner";
 import { dataService } from "../../services/dataService";
 import { useLanguage } from "../../context/LanguageContext";
 import { authService } from "../../services/authService";
+import { useAlert } from "../../context/AlertContext";
 import type { FeeHeadItem, ClassRateItem, ClassItem } from "../../types";
 
 export function AccountFeeTypesPage() {
   const { t } = useLanguage();
+  const { showToast, showAlert, showConfirm } = useAlert();
   const userRole = (authService.getUserRole() || "admin").toLowerCase();
   const isAdmin = userRole === "admin" || userRole === "administrator" || userRole === "superadmin";
 
@@ -82,7 +84,7 @@ export function AccountFeeTypesPage() {
 
   const handleSaveStructure = async () => {
     if (!isAdmin) {
-      alert(t("Access Restricted: Only Administrator users can save or update the school Fee Structure."));
+      showAlert(t("Access Restricted: Only Administrator users can save or update the school Fee Structure."), "warning");
       return;
     }
     setSaving(true);
@@ -94,10 +96,10 @@ export function AccountFeeTypesPage() {
         classRates,
         isActive: true,
       });
-      alert(t("Fee Structure & Rates updated successfully in MongoDB!"));
+      showToast(t("Fee Structure & Rates updated successfully in MongoDB!"), "success");
       fetchStructure();
     } catch (err: any) {
-      alert(t("Error saving fee structure: ") + (err.message || err));
+      showToast(t("Error saving fee structure: ") + (err.message || err), "error");
     } finally {
       setSaving(false);
     }
@@ -107,11 +109,11 @@ export function AccountFeeTypesPage() {
   const handleAddFeeHead = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdmin) {
-      alert(t("Access Restricted: Only Administrator users can add fee heads."));
+      showAlert(t("Access Restricted: Only Administrator users can add fee heads."), "warning");
       return;
     }
     if (!newHeadName.trim()) {
-      alert(t("Fee head name is required"));
+      showToast(t("Fee head name is required"), "warning");
       return;
     }
     const updated = [
@@ -129,6 +131,7 @@ export function AccountFeeTypesPage() {
     setNewHeadAmount(0);
     setNewHeadDesc("");
     setNewHeadIsTuition(false);
+    showToast(t("Fee Head added successfully"), "success");
   };
 
   // Inline Editing Handlers
@@ -145,15 +148,23 @@ export function AccountFeeTypesPage() {
     setFeeHeads(updated);
     setEditingHeadIndex(null);
     setEditingHeadData(null);
+    showToast(t("Fee head updated locally. Click 'Save Fee Structure' to persist."), "info");
   };
 
-  const handleRemoveFeeHead = (index: number) => {
+  const handleRemoveFeeHead = async (index: number) => {
     if (!isAdmin) {
-      alert(t("Access Restricted: Only Administrator users can remove fee heads."));
+      showAlert(t("Access Restricted: Only Administrator users can remove fee heads."), "warning");
       return;
     }
-    if (window.confirm(t("Remove this Fee Head?"))) {
+    const confirmed = await showConfirm({
+      title: t("Remove Fee Head"),
+      message: t("Are you sure you want to remove this Fee Head?"),
+      confirmText: t("Remove"),
+      variant: "danger",
+    });
+    if (confirmed) {
       setFeeHeads(feeHeads.filter((_, idx) => idx !== index));
+      showToast(t("Fee head removed"), "info");
     }
   };
 
@@ -172,7 +183,7 @@ export function AccountFeeTypesPage() {
   // Bulk Apply Rate Adjustment
   const handleBulkRateAdjust = (mode: "add" | "subtract" | "percent") => {
     if (!isAdmin) {
-      alert(t("Access Restricted: Only Administrator users can adjust class rates."));
+      showAlert(t("Access Restricted: Only Administrator users can adjust class rates."), "warning");
       return;
     }
     if (!bulkAmount || bulkAmount <= 0) return;
@@ -186,6 +197,7 @@ export function AccountFeeTypesPage() {
     });
 
     setClassRates(updated);
+    showToast(t("Class rates adjusted in matrix"), "info");
   };
 
   // Filtered Fee Heads
