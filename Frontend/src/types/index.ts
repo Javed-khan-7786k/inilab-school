@@ -5,11 +5,34 @@ export interface Student {
   roll: string;
   email: string;
   className: string;
+  stream?: string;
   sectionName?: string;
   section?: string;
   gender?: string;
   dob?: string;
   avatar?: string;
+  fatherName?: string;
+  fatherOccupation?: string;
+  fatherContact?: string;
+  fatherEmail?: string;
+  fatherAadhaar?: string;
+  motherName?: string;
+  motherOccupation?: string;
+  motherContact?: string;
+  motherEmail?: string;
+  motherAadhaar?: string;
+  address?: string;
+  state?: string;
+  district?: string;
+  pinCode?: string;
+  childAadhaar?: string;
+  aparId?: string;
+  penNumber?: string;
+  previousSchool?: string;
+  previousSchoolAddress?: string;
+  previousSchoolId?: string;
+  lastClassAttended?: string;
+  documents?: DocumentObject[];
 }
 
 export interface StudentListItem {
@@ -35,6 +58,13 @@ export interface Teacher {
   name: string;
   email: string;
   designation: string;
+  phone?: string;
+  gender?: string;
+  dob?: string;
+  joiningDate?: string;
+  religion?: string;
+  address?: string;
+  department?: string;
   infiniteDocuments?: DocumentObject[];
 }
 
