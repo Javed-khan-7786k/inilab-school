@@ -592,3 +592,100 @@ export interface StudentFeeSearchResult {
   feeRecordId?: string;
 }
 
+// ==========================================
+// Expense & Ledger System Types
+// ==========================================
+
+export type LedgerCategory =
+  | "Operational"
+  | "Administrative"
+  | "Academic"
+  | "Infrastructure & Maintenance"
+  | "Transport & Fuel"
+  | "Sports & Activities"
+  | "Events & Functions"
+  | "Taxes & Legal"
+  | "Miscellaneous";
+
+export interface ExpenseLedger {
+  id: string;
+  _id?: string;
+  name: string;
+  code: string;
+  category: LedgerCategory;
+  budget: number;
+  description?: string;
+  status: "Active" | "Inactive";
+  totalSpent: number;
+  remainingBalance: number;
+  utilization: number;
+  transactionCount: number;
+  lastExpenseDate?: string | null;
+  createdBy?: string;
+  createdByName?: string;
+  createdByRole?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ExpenseLedgerSummary {
+  totalLedgers: number;
+  totalBudget: number;
+  totalSpent: number;
+  totalRemainingBalance: number;
+}
+
+export interface ExpenseLedgersResponse {
+  ledgers: ExpenseLedger[];
+  summary: ExpenseLedgerSummary;
+}
+
+export interface ExpenseItem {
+  id: string;
+  _id?: string;
+  voucherNo: string;
+  ledgerId: string;
+  ledgerName: string;
+  title: string;
+  date: string;
+  amount: number;
+  paymentMethod: "Cash" | "Cheque" | "Bank Transfer" | "UPI" | "Credit/Debit Card";
+  referenceNo?: string;
+  paidTo: string;
+  receiptFile?: string;
+  note?: string;
+  recordedBy?: string;
+  recordedByName?: string;
+  recordedByRole?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ExpensesResponse {
+  expenses: ExpenseItem[];
+  summary: {
+    totalCount: number;
+    totalAmount: number;
+  };
+}
+
+export interface CreateLedgerInput {
+  name: string;
+  code: string;
+  category: LedgerCategory;
+  budget?: number;
+  description?: string;
+  status?: "Active" | "Inactive";
+}
+
+export interface LedgerStatement {
+  ledger: ExpenseLedger;
+  transactions: ExpenseItem[];
+  summary: {
+    allocatedBudget: number;
+    totalDebited: number;
+    closingBalance: number;
+    totalTransactions: number;
+  };
+}
+

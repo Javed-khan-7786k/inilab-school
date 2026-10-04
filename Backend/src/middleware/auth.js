@@ -31,4 +31,25 @@ const auth = async (req, res, next) => {
   }
 };
 
+export const requireRoles = (...roles) => {
+  return (req, res, next) => {
+    if (!req.user) {
+      return next(ApiError.unauthorized("Authentication required"));
+    }
+
+    const userRole = (req.user.role || "").toLowerCase();
+    const normalizedRoles = roles.map((r) => r.toLowerCase());
+
+    if (!normalizedRoles.includes(userRole)) {
+      return next(
+        ApiError.forbidden(
+          `Access restricted: Required role is ${roles.join(" or ")}, but your role is '${req.user.role}'`
+        )
+      );
+    }
+
+    next();
+  };
+};
+
 export default auth;

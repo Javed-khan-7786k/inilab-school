@@ -44,6 +44,8 @@ import hourlyTemplateRoutes from "./hourlyTemplateRoutes.js";
 import overtimeRoutes from "./overtimeRoutes.js";
 import schoolSettingRoutes from "./schoolSettingRoutes.js";
 import rolePermissionRoutes from "./rolePermissionRoutes.js";
+import expenseLedgerRoutes from "./expenseLedgerRoutes.js";
+import expenseRoutes from "./expenseRoutes.js";
 
 const router = express.Router();
 
@@ -60,6 +62,8 @@ router.use("/leaves", leaveRoutes);
 router.use("/documents", documentRoutes);
 router.use("/dashboard", dashboardRoutes);
 router.use("/fees", feeRoutes);
+router.use("/expense-ledgers", expenseLedgerRoutes);
+router.use("/expenses", expenseRoutes);
 
 router.use("/enquiries", enquiryRoutes);
 router.use("/import", importRoutes);
@@ -93,3 +97,4 @@ router.use("/hourly-templates", hourlyTemplateRoutes);
 router.use("/overtimes", overtimeRoutes);
 
 export default router;
+

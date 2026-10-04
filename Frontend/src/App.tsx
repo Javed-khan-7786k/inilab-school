@@ -1100,7 +1100,7 @@ function App() {
           <Route
             path="/dashboard/account/expense"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={["Admin", "Accountant"]}>
                 <AccountExpensePage />
               </ProtectedRoute>
             }

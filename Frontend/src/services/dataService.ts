@@ -33,8 +33,11 @@ import { salaryTemplateApi } from "./api/salaryTemplateApi";
 import { hourlyTemplateApi } from "./api/hourlyTemplateApi";
 import { overtimeApi } from "./api/overtimeApi";
 import { feeApi } from "./api/feeApi";
+import { expenseLedgerApi } from "./api/expenseLedgerApi";
+import { expenseApi } from "./api/expenseApi";
 
 import type {
+
   Student,
   Teacher,
   Parent,
@@ -658,6 +661,47 @@ export const dataService = {
   },
   async deleteFeeReceipt(id: string): Promise<void> {
     return feeApi.deleteReceipt(id);
+  },
+
+  // Expense Ledgers
+  async getExpenseLedgers(params?: any) {
+    return expenseLedgerApi.getAll(params);
+  },
+  async getExpenseLedgerById(id: string) {
+    return expenseLedgerApi.getById(id);
+  },
+  async createExpenseLedger(data: any) {
+    return expenseLedgerApi.create(data);
+  },
+  async createBulkExpenseLedgers(ledgers: any[]) {
+    return expenseLedgerApi.createBulk(ledgers);
+  },
+  async updateExpenseLedger(id: string, data: any) {
+    return expenseLedgerApi.update(id, data);
+  },
+  async deleteExpenseLedger(id: string) {
+    return expenseLedgerApi.delete(id);
+  },
+  async getExpenseLedgerStatement(id: string, params?: any) {
+    return expenseLedgerApi.getStatement(id, params);
+  },
+
+  // Expenses
+  async getExpenses(params?: any) {
+    return expenseApi.getAll(params);
+  },
+  async getExpenseById(id: string) {
+    return expenseApi.getById(id);
+  },
+  async createExpense(data: any) {
+    return expenseApi.create(data);
+  },
+  async updateExpense(id: string, data: any) {
+    return expenseApi.update(id, data);
+  },
+  async deleteExpense(id: string) {
+    return expenseApi.delete(id);
   }
 };
+
 

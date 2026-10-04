@@ -85,7 +85,23 @@ export const getSidebarMenuItems = (role: string): SidebarEntry[] => {
     case "Accountant":
       return [
         { type: "link", data: { icon: "fa-laptop", label: "Dashboard", href: "/dashboard", isActive: true } },
-        { type: "link", data: { icon: "fa-shopping-cart", label: "Fee Collection", href: "#" } },
+        { type: "link", data: { icon: "fa-shopping-cart", label: "Fee Collection", href: "/dashboard/fee" } },
+        {
+          type: "treeview",
+          data: {
+            icon: "fa-calculator",
+            label: "Account",
+            defaultOpen: true,
+            children: [
+              { icon: "fa-list", label: "Fee Types", href: "/dashboard/account/fee-types" },
+              { icon: "fa-file-text", label: "Invoice", href: "/dashboard/account/invoice" },
+              { icon: "fa-history", label: "Payment History", href: "/dashboard/account/payment-history" },
+              { icon: "fa-minus-circle", label: "Expense", href: "/dashboard/account/expense" },
+              { icon: "fa-plus-circle", label: "Income", href: "/dashboard/account/income" },
+              { icon: "fa-globe", label: "Global Payment", href: "/dashboard/account/global-payment" },
+            ],
+          },
+        },
         {
           type: "treeview",
           data: {

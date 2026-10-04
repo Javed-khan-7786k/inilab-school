@@ -15,6 +15,9 @@ node_modules/**
 **/.env
 
 # Large/Dummy Data
+uploads/
+uploads/**
+/Backend/uploads/
 /Backend/uploads/images/
 /Frontend/testing Data/
 **/donne.zip
