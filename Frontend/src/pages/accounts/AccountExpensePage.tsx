@@ -18,6 +18,14 @@ import type {
   LedgerCategory,
   LedgerStatement,
 } from "../../types";
+import { ExpenseVoucherModal } from "../../components/accounts/ExpenseVoucherModal";
+import {
+  type ExportColumn,
+  exportExcelWithImages,
+  exportPdfWithImages,
+  handleExportCsv,
+  handleCopyToClipboard,
+} from "../../Utils/exportService";
 
 const CATEGORIES: LedgerCategory[] = [
   "Operational",
@@ -80,6 +88,13 @@ export function AccountExpensePage() {
   const [expenseSearch, setExpenseSearch] = useState("");
   const [expenseLedgerFilter, setExpenseLedgerFilter] = useState("All");
   const [expensePaymentMethodFilter, setExpensePaymentMethodFilter] = useState("All");
+  const [expenseStartDate, setExpenseStartDate] = useState("");
+  const [expenseEndDate, setExpenseEndDate] = useState("");
+
+  // Export & View Modal states
+  const [exportLoading, setExportLoading] = useState(false);
+  const [viewingExpense, setViewingExpense] = useState<ExpenseItem | null>(null);
+  const [viewModalOpen, setViewModalOpen] = useState(false);
 
   // Modal 1: Single Ledger Create / Edit
   const [singleLedgerModalOpen, setSingleLedgerModalOpen] = useState(false);
@@ -214,9 +229,119 @@ export function AccountExpensePage() {
       const matchLedger = expenseLedgerFilter === "All" || String(e.ledgerId) === expenseLedgerFilter;
       const matchMethod = expensePaymentMethodFilter === "All" || e.paymentMethod === expensePaymentMethodFilter;
 
-      return matchSearch && matchLedger && matchMethod;
+      // Date Range Filter
+      const expDate = e.date ? e.date.split("T")[0] : "";
+      const matchStartDate = !expenseStartDate || (expDate >= expenseStartDate);
+      const matchEndDate = !expenseEndDate || (expDate <= expenseEndDate);
+
+      return matchSearch && matchLedger && matchMethod && matchStartDate && matchEndDate;
     });
-  }, [expenses, expenseSearch, expenseLedgerFilter, expensePaymentMethodFilter]);
+  }, [expenses, expenseSearch, expenseLedgerFilter, expensePaymentMethodFilter, expenseStartDate, expenseEndDate]);
+
+  // Total debited amount for current filtered expense vouchers
+  const filteredTotalAmount = useMemo(() => {
+    return filteredExpenses.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  }, [filteredExpenses]);
+
+  // Date range presets helper
+  const setQuickDateRange = (preset: "today" | "thisMonth" | "clear") => {
+    const today = new Date();
+    const todayStr = today.toISOString().split("T")[0];
+
+    if (preset === "today") {
+      setExpenseStartDate(todayStr);
+      setExpenseEndDate(todayStr);
+    } else if (preset === "thisMonth") {
+      const firstDay = new Date(today.getFullYear(), today.getMonth(), 1)
+        .toISOString()
+        .split("T")[0];
+      setExpenseStartDate(firstDay);
+      setExpenseEndDate(todayStr);
+    } else {
+      setExpenseStartDate("");
+      setExpenseEndDate("");
+    }
+  };
+
+  // Export Expenses using existing exportService module
+  const expenseExportColumns: ExportColumn[] = [
+    { header: "Voucher No", accessorKey: "voucherNo" },
+    { header: "Date", accessorKey: "date" },
+    { header: "Ledger Head", accessorKey: "ledgerName" },
+    { header: "Expense Title", accessorKey: "title" },
+    { header: "Paid To", accessorKey: "paidTo" },
+    { header: "Payment Mode", accessorKey: "paymentMethod" },
+    { header: "Reference No", accessorKey: "referenceNo" },
+    { header: "Amount", accessorKey: "amount" },
+    { header: "Notes", accessorKey: "note" },
+  ];
+
+  const handleExportExpenses = async (format: "excel" | "pdf" | "csv" | "copy") => {
+    if (filteredExpenses.length === 0) {
+      showToast(t("No expense vouchers available to export for selected filters"), "warning");
+      return;
+    }
+
+    const dateSuffix =
+      expenseStartDate || expenseEndDate
+        ? `_${expenseStartDate || "Start"}_to_${expenseEndDate || "Today"}`
+        : "";
+    const filename = `Expense_Vouchers${dateSuffix}`;
+
+    const preparedData = filteredExpenses.map((exp, idx) => ({
+      sno: idx + 1,
+      voucherNo: exp.voucherNo,
+      date: exp.date ? exp.date.split("T")[0] : "-",
+      ledgerName: exp.ledgerName,
+      title: exp.title,
+      paidTo: exp.paidTo,
+      paymentMethod: exp.paymentMethod,
+      referenceNo: exp.referenceNo || "-",
+      amount: exp.amount,
+      note: exp.note || "-",
+    }));
+
+    if (format === "copy") {
+      handleCopyToClipboard(preparedData, expenseExportColumns);
+      showToast(t("Expense vouchers copied to clipboard!"), "success");
+      return;
+    }
+
+    setExportLoading(true);
+    try {
+      if (format === "csv") {
+        handleExportCsv(preparedData, expenseExportColumns, filename);
+        showToast(t("Expense vouchers exported to CSV!"), "success");
+      } else if (format === "excel") {
+        try {
+          await exportExcelWithImages(preparedData, expenseExportColumns, filename);
+          showToast(t("Expense vouchers exported to Excel!"), "success");
+        } catch (excelErr) {
+          console.warn("Excel export fallback to CSV:", excelErr);
+          handleExportCsv(preparedData, expenseExportColumns, filename);
+          showToast(t("Excel exported as CSV"), "info");
+        }
+      } else if (format === "pdf") {
+        try {
+          await exportPdfWithImages(preparedData, expenseExportColumns, filename);
+          showToast(t("Expense vouchers exported to PDF!"), "success");
+        } catch (pdfErr) {
+          console.warn("PDF export fallback to CSV:", pdfErr);
+          handleExportCsv(preparedData, expenseExportColumns, filename);
+          showToast(t("PDF exported as CSV"), "info");
+        }
+      }
+    } catch (err: any) {
+      showToast(err.message || t("Export failed"), "error");
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
+  const handleOpenViewExpense = (expense: ExpenseItem) => {
+    setViewingExpense(expense);
+    setViewModalOpen(true);
+  };
 
   // Handlers for Single Ledger
   const handleOpenCreateLedger = () => {
@@ -816,62 +941,188 @@ export function AccountExpensePage() {
         {activeTab === "expenses" && (
           <div className="space-y-4">
             {/* Filter & Action Bar */}
-            <div className="bg-white p-4 rounded-[3px] border border-[#e1e1e1] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3 flex-1">
-                <div className="w-full sm:w-64">
-                  <Input
-                    placeholder={t("Search by voucher #, title, payee...")}
-                    value={expenseSearch}
-                    onChange={(e) => setExpenseSearch(e.target.value)}
-                  />
+            <div className="bg-white p-4 rounded-[3px] border border-[#e1e1e1] shadow-sm space-y-3">
+              {/* Row 1: Search, Ledger, Payment Method, Record Button */}
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3 flex-1">
+                  <div className="w-full sm:w-64">
+                    <Input
+                      placeholder={t("Search by voucher #, title, payee...")}
+                      value={expenseSearch}
+                      onChange={(e) => setExpenseSearch(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="w-full sm:w-56">
+                    <Select
+                      value={expenseLedgerFilter}
+                      onChange={(e) => setExpenseLedgerFilter(e.target.value)}
+                    >
+                      <option value="All">{t("All Ledgers")}</option>
+                      {ledgers.map((l) => (
+                        <option key={l.id} value={l.id}>
+                          {l.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+
+                  <div className="w-full sm:w-44">
+                    <Select
+                      value={expensePaymentMethodFilter}
+                      onChange={(e) => setExpensePaymentMethodFilter(e.target.value)}
+                    >
+                      <option value="All">{t("All Payment Modes")}</option>
+                      <option value="Cash">Cash</option>
+                      <option value="Cheque">Cheque</option>
+                      <option value="Bank Transfer">Bank Transfer</option>
+                      <option value="UPI">UPI</option>
+                      <option value="Credit/Debit Card">Card</option>
+                    </Select>
+                  </div>
                 </div>
 
-                <div className="w-full sm:w-56">
-                  <Select
-                    value={expenseLedgerFilter}
-                    onChange={(e) => setExpenseLedgerFilter(e.target.value)}
+                <div>
+                  <Button
+                    variant="primary"
+                    onClick={() => handleOpenRecordExpense()}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap"
                   >
-                    <option value="All">{t("All Ledgers")}</option>
-                    {ledgers.map((l) => (
-                      <option key={l.id} value={l.id}>
-                        {l.name}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-
-                <div className="w-full sm:w-44">
-                  <Select
-                    value={expensePaymentMethodFilter}
-                    onChange={(e) => setExpensePaymentMethodFilter(e.target.value)}
-                  >
-                    <option value="All">{t("All Payment Modes")}</option>
-                    <option value="Cash">Cash</option>
-                    <option value="Cheque">Cheque</option>
-                    <option value="Bank Transfer">Bank Transfer</option>
-                    <option value="UPI">UPI</option>
-                    <option value="Credit/Debit Card">Card</option>
-                  </Select>
+                    <Icon name="fa-plus" /> {t("Record New Voucher")}
+                  </Button>
                 </div>
               </div>
 
-              <div>
-                <Button
-                  variant="primary"
-                  onClick={() => handleOpenRecordExpense()}
-                  className="inline-flex items-center gap-1.5"
-                >
-                  <Icon name="fa-plus" /> {t("Record New Voucher")}
-                </Button>
+              {/* Row 2: Date Range Filter & Export Toolbar */}
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3 border-t border-[#f0f0f0]">
+                {/* Date Range Controls */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold text-gray-600 flex items-center gap-1">
+                    <Icon name="fa-calendar" className="text-teal" />
+                    <span>{t("Date Range:")}</span>
+                  </span>
+
+                  <div className="flex items-center gap-1">
+                    <span className="text-[11px] text-gray-500">{t("From")}:</span>
+                    <input
+                      type="date"
+                      value={expenseStartDate}
+                      onChange={(e) => setExpenseStartDate(e.target.value)}
+                      className="px-2 py-1 text-xs border border-[#dfe6e9] rounded bg-white focus:outline-none focus:border-teal"
+                      title={t("From Date")}
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    <span className="text-[11px] text-gray-500">{t("To")}:</span>
+                    <input
+                      type="date"
+                      value={expenseEndDate}
+                      onChange={(e) => setExpenseEndDate(e.target.value)}
+                      className="px-2 py-1 text-xs border border-[#dfe6e9] rounded bg-white focus:outline-none focus:border-teal"
+                      title={t("To Date")}
+                    />
+                  </div>
+
+                  {/* Preset Pills */}
+                  <div className="flex items-center gap-1 ml-1">
+                    <button
+                      type="button"
+                      onClick={() => setQuickDateRange("today")}
+                      className="px-2 py-0.5 text-[11px] font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 rounded border border-[#ddd] transition-colors cursor-pointer"
+                    >
+                      {t("Today")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setQuickDateRange("thisMonth")}
+                      className="px-2 py-0.5 text-[11px] font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 rounded border border-[#ddd] transition-colors cursor-pointer"
+                    >
+                      {t("This Month")}
+                    </button>
+                    {(expenseStartDate || expenseEndDate) && (
+                      <button
+                        type="button"
+                        onClick={() => setQuickDateRange("clear")}
+                        className="px-2 py-0.5 text-[11px] font-semibold bg-red-50 hover:bg-red-100 text-red-600 rounded border border-red-200 transition-colors cursor-pointer flex items-center gap-1"
+                        title={t("Clear date range filter")}
+                      >
+                        <Icon name="fa-times" />
+                        <span>{t("Clear")}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Export Buttons using existing exportService */}
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-gray-500 hidden sm:inline">
+                    {t("Export:")}
+                  </span>
+                  <div className="flex items-center border border-[#d2d6de] rounded overflow-hidden text-xs bg-white shadow-2xs">
+                    <button
+                      type="button"
+                      disabled={exportLoading}
+                      onClick={() => handleExportExpenses("excel")}
+                      className="px-2.5 py-1.5 bg-[#fcfcfc] hover:bg-[#f0f9f4] border-r border-[#d2d6de] text-emerald-700 font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                      title={t("Export to Excel (.xlsx)")}
+                    >
+                      <Icon name="fa-file-excel-o" />
+                      <span>{t("Excel")}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={exportLoading}
+                      onClick={() => handleExportExpenses("pdf")}
+                      className="px-2.5 py-1.5 bg-[#fcfcfc] hover:bg-[#fef2f2] border-r border-[#d2d6de] text-rose-700 font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                      title={t("Export to PDF document")}
+                    >
+                      <Icon name="fa-file-pdf-o" />
+                      <span>{t("PDF")}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={exportLoading}
+                      onClick={() => handleExportExpenses("csv")}
+                      className="px-2.5 py-1.5 bg-[#fcfcfc] hover:bg-gray-100 border-r border-[#d2d6de] text-gray-700 font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                      title={t("Export to CSV")}
+                    >
+                      <Icon name="fa-file-text-o" />
+                      <span>{t("CSV")}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={exportLoading}
+                      onClick={() => handleExportExpenses("copy")}
+                      className="px-2.5 py-1.5 bg-[#fcfcfc] hover:bg-gray-100 text-gray-700 font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                      title={t("Copy table data to clipboard")}
+                    >
+                      <Icon name="fa-copy" />
+                      <span>{t("Copy")}</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
             {/* Expenses Table */}
             <div className="bg-white rounded-[3px] border border-[#e1e1e1] shadow-sm overflow-hidden">
-              <div className="bg-[#fcfcfc] border-b border-[#e1e1e1] px-5 py-3.5 flex items-center justify-between">
-                <h3 className="text-[15px] font-semibold text-[#444] m-0">
-                  {t("Expense Vouchers List")} ({filteredExpenses.length})
+              <div className="bg-[#fcfcfc] border-b border-[#e1e1e1] px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-[15px] font-semibold text-[#444] m-0 flex items-center gap-2">
+                  <span>{t("Expense Vouchers List")}</span>
+                  <span className="text-xs font-normal text-gray-500">
+                    ({filteredExpenses.length} {filteredExpenses.length === 1 ? t("voucher") : t("vouchers")})
+                  </span>
                 </h3>
+
+                {filteredExpenses.length > 0 && (
+                  <div className="text-xs text-gray-600 font-medium bg-white px-3 py-1 rounded border border-[#e1e1e1]">
+                    {t("Filtered Total")}:{" "}
+                    <strong className="text-red-600 font-bold">
+                      ₹{filteredTotalAmount.toLocaleString("en-IN")}
+                    </strong>
+                  </div>
+                )}
               </div>
 
               {loading ? (
@@ -930,6 +1181,15 @@ export function AccountExpensePage() {
                             ₹{exp.amount.toLocaleString()}
                           </td>
                           <td className="px-4 py-3 text-center space-x-1 whitespace-nowrap">
+                            {/* View Voucher / Print Preview */}
+                            <button
+                              type="button"
+                              title={t("View Voucher & Print Preview")}
+                              onClick={() => handleOpenViewExpense(exp)}
+                              className="p-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded transition-colors cursor-pointer"
+                            >
+                              <Icon name="fa-eye" className="text-sm" />
+                            </button>
                             <button
                               type="button"
                               title={t("Edit Voucher")}
@@ -1401,7 +1661,7 @@ export function AccountExpensePage() {
         title={editingExpenseId ? t("Edit Expense Voucher") : t("Record New Expense Voucher")}
         maxWidthClass="max-w-md"
       >
-        <form onSubmit={handleSaveExpense} className="space-y-3.5 text-xs">
+        <form onSubmit={handleSaveExpense} className="space-y-3.5 text-xs p-3.5">
           <div>
             <Select
               label={t("Expense Ledger Head")}
@@ -1518,6 +1778,16 @@ export function AccountExpensePage() {
           </div>
         </form>
       </Modal>
+
+      {/* ========================================================================= */}
+      {/* MODAL 6: OFFICIAL EXPENSE VOUCHER PREVIEW & PRINT                          */}
+      {/* ========================================================================= */}
+      <ExpenseVoucherModal
+        isOpen={viewModalOpen}
+        onClose={() => setViewModalOpen(false)}
+        voucher={viewingExpense}
+        onEdit={handleOpenEditExpense}
+      />
     </DashboardLayout>
   );
 }

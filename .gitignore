@@ -4,6 +4,7 @@
 *.artifact.md
 .vscode/
 .DS_Store
+.playwright-mcp/
 
 # Dependencies
 node_modules/
