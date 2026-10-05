@@ -65,20 +65,8 @@ export const getProfile = asyncHandler(async (req, res) => {
     });
   }
 
-  // Fallback default profile to prevent crash if not found
-  return ApiResponse.success(res, "Default profile retrieved", {
-    name: "Guest User",
-    roleLabel: "Guest",
-    photo: "https://demo.eduking.xyz/uploads/images/default.png",
-    gender: "Male",
-    dob: "09 Apr 1973",
-    phone: "",
-    joiningDate: "26 Nov 2025",
-    religion: "islam",
-    email: "guest@example.com",
-    address: "Dhaka",
-    username: "guest"
-  });
+  // Throw 404 if profile not found
+  throw ApiError.notFound(`Profile not found for type: ${cleanType} and id: ${id}`);
 });
 
 export const create = asyncHandler(async (req, res) => {

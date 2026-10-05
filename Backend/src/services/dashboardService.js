@@ -21,68 +21,53 @@ class DashboardService {
       actionHref: "#",
     }));
 
-    // Standard calendar data from mock static constants
+    // Dynamic calendar data based on current date
+    const monthNames = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const monthIndex = now.getMonth();
+    const todayDate = now.getDate();
+
+    const firstDayIndex = new Date(currentYear, monthIndex, 1).getDay();
+    const daysInCurrentMonth = new Date(currentYear, monthIndex + 1, 0).getDate();
+    const daysInPrevMonth = new Date(currentYear, monthIndex, 0).getDate();
+
+    const calendarWeeks = [];
+    let currentWeek = [];
+
+    // Previous month trailing days
+    for (let i = firstDayIndex - 1; i >= 0; i--) {
+      currentWeek.push({ day: daysInPrevMonth - i, isOtherMonth: true });
+    }
+
+    // Current month days
+    for (let d = 1; d <= daysInCurrentMonth; d++) {
+      const isToday = d === todayDate;
+      currentWeek.push({ day: d, ...(isToday ? { isToday: true } : {}) });
+      if (currentWeek.length === 7) {
+        calendarWeeks.push(currentWeek);
+        currentWeek = [];
+      }
+    }
+
+    // Next month leading days
+    let nextMonthDay = 1;
+    while (currentWeek.length > 0 && currentWeek.length < 7) {
+      currentWeek.push({ day: nextMonthDay++, isOtherMonth: true });
+    }
+    if (currentWeek.length === 7) {
+      calendarWeeks.push(currentWeek);
+    }
+
     const calendarData = {
-      calendarMonth: "July",
-      calendarYear: 2026,
-      calendarTodayDate: 8,
+      calendarMonth: monthNames[monthIndex],
+      calendarYear: currentYear,
+      calendarTodayDate: todayDate,
       calendarDayNames: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-      calendarWeeks: [
-        [
-          { day: 28, isOtherMonth: true },
-          { day: 29, isOtherMonth: true },
-          { day: 30, isOtherMonth: true },
-          { day: 1 },
-          { day: 2 },
-          { day: 3 },
-          { day: 4 },
-        ],
-        [
-          { day: 5 },
-          { day: 6 },
-          { day: 7 },
-          { day: 8, isToday: true },
-          { day: 9 },
-          { day: 10 },
-          { day: 11 },
-        ],
-        [
-          { day: 12 },
-          { day: 13 },
-          { day: 14 },
-          { day: 15 },
-          { day: 16 },
-          { day: 17 },
-          { day: 18 },
-        ],
-        [
-          { day: 19 },
-          { day: 20 },
-          { day: 21 },
-          { day: 22 },
-          { day: 23 },
-          { day: 24 },
-          { day: 25 },
-        ],
-        [
-          { day: 26 },
-          { day: 27 },
-          { day: 28 },
-          { day: 29 },
-          { day: 30 },
-          { day: 31 },
-          { day: 1, isOtherMonth: true },
-        ],
-        [
-          { day: 2, isOtherMonth: true },
-          { day: 3, isOtherMonth: true },
-          { day: 4, isOtherMonth: true },
-          { day: 5, isOtherMonth: true },
-          { day: 6, isOtherMonth: true },
-          { day: 7, isOtherMonth: true },
-          { day: 8, isOtherMonth: true },
-        ],
-      ],
+      calendarWeeks,
     };
 
     if (role === "Admin") {

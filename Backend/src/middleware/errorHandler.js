@@ -17,7 +17,7 @@ const errorHandler = (err, req, res, _next) => {
 
   if (err.code === 11000) {
     statusCode = 409;
-    const field = Object.keys(err.keyValue)[0];
+    const field = err.keyValue ? Object.keys(err.keyValue)[0] : (err.keyPattern ? Object.keys(err.keyPattern)[0] : "field");
     message = `Duplicate value for field: ${field}`;
   }
 

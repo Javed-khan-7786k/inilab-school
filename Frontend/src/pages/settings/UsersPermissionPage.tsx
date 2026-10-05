@@ -34,42 +34,48 @@ export function UsersPermissionPage() {
   };
 
   // Fetch permissions from MongoDB backend on mount
-  const fetchRolePermissions = async () => {
-    setLoading(true);
-    try {
-      const data = await rolePermissionApi.getAll();
-      if (data && data.length > 0) {
-        const roleNamesList: string[] = [];
-        const pMap: Record<string, PermissionModule[]> = {};
+  useEffect(() => {
+    let isMounted = true;
+    const fetchRolePermissions = async () => {
+      try {
+        const data = await rolePermissionApi.getAll();
+        if (!isMounted) return;
+        if (data && data.length > 0) {
+          const roleNamesList: string[] = [];
+          const pMap: Record<string, PermissionModule[]> = {};
 
-        data.forEach((item) => {
-          roleNamesList.push(item.roleName);
-          pMap[item.roleName] = item.permissions;
-        });
+          data.forEach((item) => {
+            roleNamesList.push(item.roleName);
+            pMap[item.roleName] = item.permissions;
+          });
 
-        // Ensure standard roles exist in list
-        const standardDefaults = ["Admin", "Teacher", "Student", "Parent", "Accountant", "Librarian", "Receptionist"];
-        standardDefaults.forEach((r) => {
-          if (!roleNamesList.includes(r)) roleNamesList.push(r);
-        });
+          // Ensure standard roles exist in list
+          const standardDefaults = ["Admin", "Teacher", "Student", "Parent", "Accountant", "Librarian", "Receptionist"];
+          standardDefaults.forEach((r) => {
+            if (!roleNamesList.includes(r)) roleNamesList.push(r);
+          });
 
-        setRoles(roleNamesList);
-        setPermissionsMap(pMap);
+          setRoles(roleNamesList);
+          setPermissionsMap(pMap);
 
-        if (!roleNamesList.includes(selectedRole)) {
-          setSelectedRole(roleNamesList[0] || "Admin");
+          setSelectedRole((prevRole) => (roleNamesList.includes(prevRole) ? prevRole : (roleNamesList[0] || "Admin")));
+        }
+      } catch (err: unknown) {
+        console.warn("Backend permissions load warning:", err);
+        if (isMounted) {
+          showNotification("Notice: Operating with cached permission defaults", "error");
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
         }
       }
-    } catch (err: any) {
-      console.warn("Backend permissions load warning:", err);
-      showNotification("Notice: Operating with cached permission defaults", "error");
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
 
-  useEffect(() => {
     fetchRolePermissions();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const activePermissions: PermissionModule[] = permissionsMap[selectedRole] || [];

@@ -1,5 +1,6 @@
 import SyllabusModel from "../models/SyllabusModel.js";
 import ApiError from "../utils/ApiError.js";
+import { escapeRegex, safeExactRegex } from "../utils/regexHelper.js";
 
 class SyllabusService {
   async getAll(query = {}) {
@@ -7,15 +8,16 @@ class SyllabusService {
     const filter = {};
 
     if (className) {
-      filter.className = { $regex: new RegExp(`^${className}$`, "i") };
+      filter.className = safeExactRegex(className);
     }
 
     if (search) {
+      const escaped = escapeRegex(search);
       filter.$or = [
-        { title: { $regex: search, $options: "i" } },
-        { description: { $regex: search, $options: "i" } },
-        { uploader: { $regex: search, $options: "i" } },
-        { className: { $regex: search, $options: "i" } },
+        { title: { $regex: escaped, $options: "i" } },
+        { description: { $regex: escaped, $options: "i" } },
+        { uploader: { $regex: escaped, $options: "i" } },
+        { className: { $regex: escaped, $options: "i" } },
       ];
     }
 

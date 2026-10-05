@@ -1,15 +1,20 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import path from "path";
+import { fileURLToPath } from "url";
 import dotenv from "dotenv";
 import connectDB from "./config/db.js";
 import routes from "./routes/index.js";
 import errorHandler from "./middleware/errorHandler.js";
 import { apiLimiter } from "./middleware/rateLimiter.js";
 import ApiError from "./utils/ApiError.js";
-// import dns from 'dns'
-// dns.setServers(['8.8.8.8','8.8.4.4'])
-// // Load environment variables
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const uploadsDirectory = path.resolve(__dirname, "../uploads");
+
+// Load environment variables
 dotenv.config();
 
 // Connect to MongoDB
@@ -49,11 +54,10 @@ app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 app.use("/api", apiLimiter);
 
 // Serve static uploads
-// Serve static uploads
 app.use("/uploads", (req, res, next) => {
   res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
   next();
-}, express.static("uploads"));
+}, express.static(uploadsDirectory));
 
 // API Routes
 app.use("/api", routes);

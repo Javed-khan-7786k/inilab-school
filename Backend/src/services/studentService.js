@@ -1,7 +1,12 @@
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 import Student from "../models/Student.js";
 import ApiError from "../utils/ApiError.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const uploadDir = path.resolve(__dirname, "../../uploads/images");
 
 // Helper to decode base64 and save to uploads folder
 const saveBase64Image = (base64Str, prefix = "student-photo") => {
@@ -23,7 +28,6 @@ const saveBase64Image = (base64Str, prefix = "student-photo") => {
   else if (mimeType.includes("gif")) ext = "gif";
   else if (mimeType.includes("webp")) ext = "webp";
 
-  const uploadDir = path.resolve("uploads", "images");
   if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir, { recursive: true });
   }

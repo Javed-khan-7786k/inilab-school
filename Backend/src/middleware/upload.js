@@ -2,10 +2,14 @@ import multer from "multer";
 import path from "path";
 import crypto from "crypto";
 import fs from "fs";
+import { fileURLToPath } from "url";
 import ApiError from "../utils/ApiError.js";
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 // ─── Ensure upload directories exist ───────────────────────────────
-const imageUploadDir = path.join(process.cwd(), "uploads", "images");
+const imageUploadDir = path.resolve(__dirname, "../../uploads/images");
 if (!fs.existsSync(imageUploadDir)) {
   fs.mkdirSync(imageUploadDir, { recursive: true });
 }

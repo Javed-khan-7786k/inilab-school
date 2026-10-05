@@ -1,5 +1,6 @@
 import SubjectModel from "../models/SubjectModel.js";
 import ApiError from "../utils/ApiError.js";
+import { escapeRegex, safeExactRegex } from "../utils/regexHelper.js";
 
 class SubjectService {
   async getAll(query = {}) {
@@ -7,16 +8,17 @@ class SubjectService {
     const filter = {};
 
     if (className) {
-      filter.className = { $regex: new RegExp(`^${className}$`, "i") };
+      filter.className = safeExactRegex(className);
     }
 
     if (search) {
+      const escaped = escapeRegex(search);
       filter.$or = [
-        { name: { $regex: search, $options: "i" } },
-        { author: { $regex: search, $options: "i" } },
-        { code: { $regex: search, $options: "i" } },
-        { className: { $regex: search, $options: "i" } },
-        { teacherName: { $regex: search, $options: "i" } },
+        { name: { $regex: escaped, $options: "i" } },
+        { author: { $regex: escaped, $options: "i" } },
+        { code: { $regex: escaped, $options: "i" } },
+        { className: { $regex: escaped, $options: "i" } },
+        { teacherName: { $regex: escaped, $options: "i" } },
       ];
     }
 

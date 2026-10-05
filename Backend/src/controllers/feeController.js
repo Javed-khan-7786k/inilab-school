@@ -3,8 +3,10 @@ import asyncHandler from "../utils/asyncHandler.js";
 import ApiResponse from "../utils/ApiResponse.js";
 
 export const getFees = asyncHandler(async (req, res) => {
-  // Sync all students first so we always have a full list
-  await feeService.syncAllStudentsFees();
+  // Only sync if explicitly requested (e.g. ?sync=true) to avoid heavy DB roundtrips on every page visit
+  if (req.query.sync === "true") {
+    await feeService.syncAllStudentsFees();
+  }
   
   const filter = {};
   if (req.query.className) filter.className = req.query.className;
@@ -12,6 +14,11 @@ export const getFees = asyncHandler(async (req, res) => {
 
   const fees = await feeService.getAllFees(filter);
   res.status(200).json(new ApiResponse(200, "Fees retrieved successfully", fees));
+});
+
+export const syncFees = asyncHandler(async (_req, res) => {
+  const result = await feeService.syncAllStudentsFees();
+  res.status(200).json(new ApiResponse(200, "Fees synchronized successfully", result));
 });
 
 export const getFeeById = asyncHandler(async (req, res) => {
