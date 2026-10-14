@@ -43,9 +43,13 @@ import salaryTemplateRoutes from "./salaryTemplateRoutes.js";
 import hourlyTemplateRoutes from "./hourlyTemplateRoutes.js";
 import overtimeRoutes from "./overtimeRoutes.js";
 import schoolSettingRoutes from "./schoolSettingRoutes.js";
-import rolePermissionRoutes from "./rolePermissionRoutes.js";
 import expenseLedgerRoutes from "./expenseLedgerRoutes.js";
 import expenseRoutes from "./expenseRoutes.js";
+import vendorRoutes from "./vendorRoutes.js";
+import payrollRoutes from "./payrollRoutes.js";
+import incomeRoutes from "./incomeRoutes.js";
+import incomeHeadRoutes from "./incomeHeadRoutes.js";
+import rolePermissionRoutes from "./rolePermissionRoutes.js";
 
 const router = express.Router();
 
@@ -64,6 +68,10 @@ router.use("/dashboard", dashboardRoutes);
 router.use("/fees", feeRoutes);
 router.use("/expense-ledgers", expenseLedgerRoutes);
 router.use("/expenses", expenseRoutes);
+router.use("/vendors", vendorRoutes);
+router.use("/payroll", payrollRoutes);
+router.use("/incomes", incomeRoutes);
+router.use("/income-heads", incomeHeadRoutes);
 
 router.use("/enquiries", enquiryRoutes);
 router.use("/import", importRoutes);

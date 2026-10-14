@@ -1,6 +1,26 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 
+const salaryStructureSchema = new mongoose.Schema(
+  {
+    basicSalary: { type: Number, default: 0 },
+    taPercent: { type: Number, default: 0 },
+    taAmount: { type: Number, default: 0 },
+    daPercent: { type: Number, default: 0 },
+    daAmount: { type: Number, default: 0 },
+    performanceAllowancePercent: { type: Number, default: 0 },
+    performanceAllowanceAmount: { type: Number, default: 0 },
+    admissionCommission: { type: Number, default: 0 },
+    ppfPercent: { type: Number, default: 0 },
+    ppfAmount: { type: Number, default: 0 },
+    taxDeduction: { type: Number, default: 0 },
+    incrementPercent: { type: Number, default: 0 },
+    projectedIncrement: { type: Number, default: 0 },
+    netSalary: { type: Number, default: 0 },
+  },
+  { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
   {
     username: {
@@ -39,6 +59,25 @@ const userSchema = new mongoose.Schema(
     class: { type: String },
     section: { type: String },
     roll: { type: String },
+    salaryStructure: {
+      type: salaryStructureSchema,
+      default: () => ({
+        basicSalary: 0,
+        taPercent: 0,
+        taAmount: 0,
+        daPercent: 0,
+        daAmount: 0,
+        performanceAllowancePercent: 0,
+        performanceAllowanceAmount: 0,
+        admissionCommission: 0,
+        ppfPercent: 0,
+        ppfAmount: 0,
+        taxDeduction: 0,
+        incrementPercent: 0,
+        projectedIncrement: 0,
+        netSalary: 0,
+      }),
+    },
     documents: [{ name: { type: String }, file: { type: String } }],
   },
   { timestamps: true }

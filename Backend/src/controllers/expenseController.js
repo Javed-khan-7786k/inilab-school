@@ -18,8 +18,23 @@ export const createExpense = asyncHandler(async (req, res) => {
 });
 
 export const updateExpense = asyncHandler(async (req, res) => {
-  const expense = await expenseService.updateExpense(req.params.id, req.body);
+  const expense = await expenseService.updateExpense(req.params.id, req.body, req.user);
   res.status(200).json(new ApiResponse(200, "Expense voucher updated successfully", expense));
+});
+
+export const approveExpense = asyncHandler(async (req, res) => {
+  const expense = await expenseService.approveExpense(req.params.id, req.user, req.body.remarks);
+  res.status(200).json(new ApiResponse(200, "Expense voucher approved successfully", expense));
+});
+
+export const rejectExpense = asyncHandler(async (req, res) => {
+  const expense = await expenseService.rejectExpense(req.params.id, req.user, req.body.remarks);
+  res.status(200).json(new ApiResponse(200, "Expense voucher rejected", expense));
+});
+
+export const markExpensePaid = asyncHandler(async (req, res) => {
+  const expense = await expenseService.markExpensePaid(req.params.id, req.user, req.body);
+  res.status(200).json(new ApiResponse(200, "Expense voucher marked as paid", expense));
 });
 
 export const deleteExpense = asyncHandler(async (req, res) => {

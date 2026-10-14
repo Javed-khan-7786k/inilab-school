@@ -154,6 +154,39 @@ function App() {
           />
 
           <Route
+            path="/dashboard/user/add"
+            element={
+              <ProtectedRoute>
+                <AddTeacherPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/user/edit/:id"
+            element={
+              <ProtectedRoute>
+                <AddTeacherPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/staff/add"
+            element={
+              <ProtectedRoute>
+                <AddTeacherPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/staff/edit/:id"
+            element={
+              <ProtectedRoute>
+                <AddTeacherPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
             path="/dashboard/parents"
             element={
               <ProtectedRoute>
@@ -894,6 +927,14 @@ function App() {
             }
           />
           <Route
+            path="/dashboard/payroll/salary-template/edit/:id"
+            element={
+              <ProtectedRoute>
+                <AddSalaryTemplatePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/dashboard/payroll/hourly-template"
             element={
               <ProtectedRoute>
@@ -903,6 +944,14 @@ function App() {
           />
           <Route
             path="/dashboard/payroll/hourly-template/add"
+            element={
+              <ProtectedRoute>
+                <AddHourlyTemplatePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/payroll/hourly-template/edit/:id"
             element={
               <ProtectedRoute>
                 <AddHourlyTemplatePage />

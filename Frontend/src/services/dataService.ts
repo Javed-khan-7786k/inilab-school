@@ -35,6 +35,9 @@ import { overtimeApi } from "./api/overtimeApi";
 import { feeApi } from "./api/feeApi";
 import { expenseLedgerApi } from "./api/expenseLedgerApi";
 import { expenseApi } from "./api/expenseApi";
+import { vendorApi } from "./api/vendorApi";
+import { payrollApi } from "./api/payrollApi";
+import { incomeApi } from "./api/incomeApi";
 
 import type {
 
@@ -587,6 +590,9 @@ export const dataService = {
   async getSalaryTemplates(): Promise<SalaryTemplateItem[]> {
     return salaryTemplateApi.getAll();
   },
+  async getSalaryTemplateById(id: string | number): Promise<SalaryTemplateItem> {
+    return salaryTemplateApi.getById(id);
+  },
   async addSalaryTemplate(data: Omit<SalaryTemplateItem, "id">): Promise<SalaryTemplateItem> {
     return salaryTemplateApi.create(data);
   },
@@ -600,6 +606,9 @@ export const dataService = {
   // Hourly Templates
   async getHourlyTemplates(): Promise<HourlyTemplateItem[]> {
     return hourlyTemplateApi.getAll();
+  },
+  async getHourlyTemplateById(id: string | number): Promise<HourlyTemplateItem> {
+    return hourlyTemplateApi.getById(id);
   },
   async addHourlyTemplate(data: Omit<HourlyTemplateItem, "id">): Promise<HourlyTemplateItem> {
     return hourlyTemplateApi.create(data);
@@ -701,7 +710,91 @@ export const dataService = {
   },
   async deleteExpense(id: string) {
     return expenseApi.delete(id);
-  }
+  },
+  async approveExpense(id: string, remarks?: string) {
+    return expenseApi.approve(id, remarks);
+  },
+  async rejectExpense(id: string, remarks?: string) {
+    return expenseApi.reject(id, remarks);
+  },
+  async markExpensePaid(id: string, paymentDetails?: any) {
+    return expenseApi.markPaid(id, paymentDetails);
+  },
+
+  // Vendors
+  async getVendors(params?: any) {
+    return vendorApi.getAll(params);
+  },
+  async getVendorById(id: string) {
+    return vendorApi.getById(id);
+  },
+  async createVendor(data: any) {
+    return vendorApi.create(data);
+  },
+  async updateVendor(id: string, data: any) {
+    return vendorApi.update(id, data);
+  },
+  async deleteVendor(id: string) {
+    return vendorApi.delete(id);
+  },
+
+  // Staff Payroll & Salary
+  async getStaffSalaryList(params?: any) {
+    return payrollApi.getStaffSalaryList(params);
+  },
+  async updateStaffSalaryStructure(staffId: string, staffType: "teacher" | "user", salaryStructure: any) {
+    return payrollApi.updateStaffSalaryStructure(staffId, staffType, salaryStructure);
+  },
+  async generatePayslip(data: any) {
+    return payrollApi.generatePayslip(data);
+  },
+  async batchGeneratePayslips(data: any) {
+    return payrollApi.batchGeneratePayslips(data);
+  },
+  async getPayrollPayments(params?: any) {
+    return payrollApi.getAllPayments(params);
+  },
+  async getPayslipById(id: string) {
+    return payrollApi.getPayslipById(id);
+  },
+  async paySalary(id: string, paymentData: any) {
+    return payrollApi.paySalary(id, paymentData);
+  },
+  async deletePayrollPayment(id: string) {
+    return payrollApi.deletePayment(id);
+  },
+
+  // Income & Income Heads
+  async getIncomes(params?: any) {
+    return incomeApi.getAll(params);
+  },
+  async getIncomeById(id: string) {
+    return incomeApi.getById(id);
+  },
+  async createIncome(data: any) {
+    return incomeApi.create(data);
+  },
+  async updateIncome(id: string, data: any) {
+    return incomeApi.update(id, data);
+  },
+  async deleteIncome(id: string) {
+    return incomeApi.delete(id);
+  },
+  async getIncomeHeads(params?: any) {
+    return incomeApi.getHeads(params);
+  },
+  async getIncomeHeadById(id: string) {
+    return incomeApi.getHeadById(id);
+  },
+  async createIncomeHead(data: any) {
+    return incomeApi.createHead(data);
+  },
+  async updateIncomeHead(id: string, data: any) {
+    return incomeApi.updateHead(id, data);
+  },
+  async deleteIncomeHead(id: string) {
+    return incomeApi.deleteHead(id);
+  },
 };
 
 

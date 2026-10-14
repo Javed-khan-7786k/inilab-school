@@ -614,6 +614,7 @@ export interface ExpenseLedger {
   code: string;
   category: LedgerCategory;
   budget: number;
+  allocatedBudget?: number;
   description?: string;
   status: "Active" | "Inactive";
   totalSpent: number;
@@ -646,6 +647,8 @@ export interface ExpenseItem {
   voucherNo: string;
   ledgerId: string;
   ledgerName: string;
+  vendorId?: string;
+  vendorName?: string;
   title: string;
   date: string;
   amount: number;
@@ -654,6 +657,14 @@ export interface ExpenseItem {
   paidTo: string;
   receiptFile?: string;
   note?: string;
+  approvalStatus?: "Pending Approval" | "Approved" | "Rejected" | "Paid";
+  approvedBy?: string;
+  approvedByName?: string;
+  approvedByRole?: string;
+  approvalDate?: string;
+  approvalRemarks?: string;
+  source?: "Direct" | "Salary" | "Purchase";
+  payrollId?: string;
   recordedBy?: string;
   recordedByName?: string;
   recordedByRole?: string;
@@ -666,6 +677,8 @@ export interface ExpensesResponse {
   summary: {
     totalCount: number;
     totalAmount: number;
+    pendingAmount?: number;
+    approvedAmount?: number;
   };
 }
 
@@ -688,4 +701,146 @@ export interface LedgerStatement {
     totalTransactions: number;
   };
 }
+
+// Vendor
+export interface Vendor {
+  id: string;
+  _id?: string;
+  vendorCode: string;
+  companyName: string;
+  contactPerson: string;
+  phone: string;
+  email?: string;
+  category: string;
+  address?: string;
+  gstNo?: string;
+  panNo?: string;
+  bankDetails?: {
+    bankName: string;
+    accountNo: string;
+    ifscCode: string;
+    branch: string;
+  };
+  status: "Active" | "Inactive";
+  notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+// Salary Structure & Payroll
+export interface SalaryStructure {
+  basicSalary: number;
+  taPercent: number;
+  taAmount: number;
+  daPercent: number;
+  daAmount: number;
+  performanceAllowancePercent: number;
+  performanceAllowanceAmount: number;
+  admissionCommission: number;
+  totalEarnings: number;
+  ppfPercent: number;
+  ppfAmount: number;
+  taxDeduction: number;
+  totalDeductions: number;
+  netSalary: number;
+  incrementPercent: number;
+  projectedIncrement: number;
+}
+
+export interface StaffSalaryItem {
+  id: string;
+  staffId: string;
+  staffType: "teacher" | "user";
+  name: string;
+  email: string;
+  role: string;
+  designation: string;
+  photo: string;
+  phone: string;
+  salaryStructure: SalaryStructure;
+  payslip?: PayrollPaymentItem | null;
+  payslipStatus: "Not Generated" | "Unpaid" | "Paid" | "Pending";
+}
+
+export interface PayrollPaymentItem {
+  id: string;
+  _id?: string;
+  payslipNo: string;
+  staffId: string;
+  staffType: "teacher" | "user";
+  staffName: string;
+  role: string;
+  designation: string;
+  month: string;
+  year: string;
+  basicSalary: number;
+  taPercent: number;
+  taAmount: number;
+  daPercent: number;
+  daAmount: number;
+  performanceAllowancePercent: number;
+  performanceAllowanceAmount: number;
+  admissionCommission: number;
+  totalEarnings: number;
+  ppfPercent: number;
+  ppfAmount: number;
+  taxDeduction: number;
+  totalDeductions: number;
+  netSalary: number;
+  incrementPercent: number;
+  projectedIncrement: number;
+  paymentStatus: "Unpaid" | "Paid" | "Pending";
+  paymentDate?: string;
+  paymentMethod?: string;
+  transactionReference?: string;
+  paymentRemarks?: string;
+  paidByName?: string;
+  expenseId?: string;
+  expenseVoucherNo?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+// Income Head & Income Record
+export interface IncomeHead {
+  id: string;
+  _id?: string;
+  name: string;
+  code: string;
+  category: string;
+  description?: string;
+  status: "Active" | "Inactive";
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface IncomeItem {
+  id: string;
+  _id?: string;
+  receiptNo: string;
+  incomeHeadId: string;
+  incomeHeadName: string;
+  title: string;
+  date: string;
+  amount: number;
+  paymentMethod: "Cash" | "Cheque" | "Bank Transfer" | "UPI" | "Credit/Debit Card" | "Demand Draft";
+  referenceNo?: string;
+  receivedFrom: string;
+  payerPhone?: string;
+  receiptFile?: string;
+  note?: string;
+  recordedByName?: string;
+  recordedByRole?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface IncomesResponse {
+  incomes: IncomeItem[];
+  summary: {
+    totalCount: number;
+    totalAmount: number;
+  };
+}
+
 

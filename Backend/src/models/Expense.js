@@ -44,6 +44,18 @@ const expenseSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    // Vendor Reference & Details
+    vendorId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Vendor",
+      required: false,
+      index: true,
+    },
+    vendorName: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     paidTo: {
       type: String,
       required: [true, "Payee / Vendor name is required"],
@@ -57,6 +69,44 @@ const expenseSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: "",
+    },
+    // Approval Workflow (Principal / Admin)
+    approvalStatus: {
+      type: String,
+      enum: ["Pending Approval", "Approved", "Rejected", "Paid"],
+      default: "Pending Approval",
+      index: true,
+    },
+    approvedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+    approvedByName: {
+      type: String,
+      default: "",
+    },
+    approvedByRole: {
+      type: String,
+      default: "",
+    },
+    approvalDate: {
+      type: String,
+      default: "",
+    },
+    approvalRemarks: {
+      type: String,
+      default: "",
+    },
+    // Source & Link to Payroll
+    source: {
+      type: String,
+      enum: ["Direct", "Salary", "Purchase"],
+      default: "Direct",
+    },
+    payrollId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "PayrollPayment",
+      required: false,
     },
     recordedBy: {
       type: mongoose.Schema.Types.ObjectId,

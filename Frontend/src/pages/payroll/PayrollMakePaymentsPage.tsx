@@ -1,437 +1,629 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/set-state-in-effect */
-import React, { useState } from 'react';
-import { DashboardLayout } from '../../components/layout/DashboardLayout';
-import { useLanguage } from '../../context/LanguageContext';
-import { Icon } from '../../components/ui/Icon';
-import { PageHeaderBar } from '../../components/common/PageHeaderBar';
-import { Button } from '../../components/ui/Button';
-import { Modal } from '../../components/ui/Modal';
-import { useSearchAndFilter } from '../../hooks/useSearchAndFilter';
-import { useModal } from '../../hooks/useModal';
+import React, { useState, useEffect, useMemo } from "react";
+import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { useLanguage } from "../../context/LanguageContext";
+import { useAlert } from "../../context/AlertContext";
+import { Icon } from "../../components/ui/Icon";
+import { PageHeaderBar } from "../../components/common/PageHeaderBar";
+import { Button } from "../../components/ui/Button";
+import { Input } from "../../components/ui/Input";
+import { Select } from "../../components/ui/Select";
+import { Modal } from "../../components/ui/Modal";
+import { Spinner } from "../../components/ui/Spinner";
+import { dataService } from "../../services/dataService";
+import { authService } from "../../services/authService";
+import type { PayrollPaymentItem } from "../../types";
+import { numberToIndianWords } from "../../Utils/numberToWords";
 import {
   type ExportColumn,
   handleCopyToClipboard,
   handleExportCsv,
   exportExcelWithImages,
-  exportExcelFromTemplate,
-} from '../../Utils/exportService';
-import { exportPdf } from '../../Utils/exportPdfwithoutImage';
+  exportPdfWithImages,
+} from "../../Utils/exportService";
 
-interface PaymentRecord {
-  id: string | number;
-  name: string;
-  role: string;
-  grossSalary: string;
-  paymentMethod: string;
-  paymentDate: string;
-  status: 'Paid' | 'Unpaid' | 'Pending';
-}
+const MONTHS_LIST = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+const CURRENT_YEAR = new Date().getFullYear();
+const YEARS_LIST = [
+  (CURRENT_YEAR - 1).toString(),
+  CURRENT_YEAR.toString(),
+  (CURRENT_YEAR + 1).toString(),
+];
 
 export function PayrollMakePaymentsPage() {
   const { t } = useLanguage();
-  const viewModal = useModal<PaymentRecord>();
+  const { showToast } = useAlert();
 
-  const [selectedRole, setSelectedRole] = useState('All');
-  const [selectedMonth, setSelectedMonth] = useState('January');
-  const [selectedYear, setSelectedYear] = useState('2025');
+  const userRole = (authService.getUserRole() || "Admin").toLowerCase();
+  const isAdminOrAccountant =
+    userRole === "admin" || userRole === "administrator" || userRole === "accountant" || userRole === "principal";
 
-  const sampleRecords: PaymentRecord[] = [
-    {
-      id: 1,
-      name: 'Alisha Henry',
-      role: 'Teacher',
-      grossSalary: '21,500.00',
-      paymentMethod: 'Bank Transfer',
-      paymentDate: '01-Jan-2025',
-      status: 'Paid',
-    },
-    {
-      id: 2,
-      name: 'George Chapman',
-      role: 'Staff',
-      grossSalary: '10,800.00',
-      paymentMethod: 'Cash',
-      paymentDate: '02-Jan-2025',
-      status: 'Paid',
-    },
-    {
-      id: 3,
-      name: 'Ryan Thompson',
-      role: 'Accountant',
-      grossSalary: '5,400.00',
-      paymentMethod: 'Cheque',
-      paymentDate: '03-Jan-2025',
-      status: 'Unpaid',
-    },
-    {
-      id: 4,
-      name: 'Kiera Turnbull',
-      role: 'Librarian',
-      grossSalary: '10,650.00',
-      paymentMethod: 'Bank Transfer',
-      paymentDate: '-',
-      status: 'Unpaid',
-    },
-  ];
+  const [selectedRole, setSelectedRole] = useState("All");
+  const [selectedMonth, setSelectedMonth] = useState(MONTHS_LIST[new Date().getMonth()]);
+  const [selectedYear, setSelectedYear] = useState(CURRENT_YEAR.toString());
+  const [selectedStatus, setSelectedStatus] = useState("All");
+  const [searchTerm, setSearchTerm] = useState("");
 
-  const rolesList = ['All', 'Teacher', 'Staff', 'Accountant', 'Librarian', 'Receptionist'];
-  const monthsList = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
-  ];
-  const yearsList = ['2024', '2025', '2026'];
+  const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [payments, setPayments] = useState<PayrollPaymentItem[]>([]);
 
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
-
-  const filterFn = (item: PaymentRecord, term: string) => {
-    const matchesRole = selectedRole === 'All' || item.role.toLowerCase() === selectedRole.toLowerCase();
-    const matchesTerm =
-      item.name.toLowerCase().includes(term.toLowerCase()) ||
-      item.role.toLowerCase().includes(term.toLowerCase()) ||
-      item.paymentMethod.toLowerCase().includes(term.toLowerCase()) ||
-      item.grossSalary.toLowerCase().includes(term.toLowerCase());
-    return matchesRole && matchesTerm;
-  };
-
-  const {
-    searchTerm,
-    setSearchTerm,
-    sortedData: filteredItems,
-  } = useSearchAndFilter<PaymentRecord>({
-    initialData: sampleRecords,
-    filterFn,
-    initialSortField: 'name',
-    initialSortOrder: 'asc',
+  // Modal 1: Disburse / Pay Salary
+  const [payModalOpen, setPayModalOpen] = useState(false);
+  const [selectedPayment, setSelectedPayment] = useState<PayrollPaymentItem | null>(null);
+  const [payForm, setPayForm] = useState({
+    paymentDate: new Date().toISOString().split("T")[0],
+    paymentMethod: "Bank Transfer",
+    transactionReference: "",
+    paymentRemarks: "",
   });
 
-  const totalPages = Math.max(1, Math.ceil(filteredItems.length / itemsPerPage));
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedItems = filteredItems.slice(startIndex, startIndex + itemsPerPage);
+  // Modal 2: View Payslip
+  const [payslipModalOpen, setPayslipModalOpen] = useState(false);
+  const [viewingPayslip, setViewingPayslip] = useState<PayrollPaymentItem | null>(null);
 
-  const exportColumns: ExportColumn[] = [
-    { header: 'Name', accessorKey: 'name' },
-    { header: 'Role', accessorKey: 'role' },
-    { header: 'Gross Salary', accessorKey: 'grossSalary' },
-    { header: 'Payment Method', accessorKey: 'paymentMethod' },
-    { header: 'Payment Date', accessorKey: 'paymentDate' },
-    { header: 'Status', accessorKey: 'status' },
-  ];
-
-  const handleCopy = () => {
-    handleCopyToClipboard(filteredItems, exportColumns);
+  // Fetch payments
+  const fetchPayments = async () => {
+    setLoading(true);
+    try {
+      const res = await dataService.getPayrollPayments({
+        month: selectedMonth === "All" ? undefined : selectedMonth,
+        year: selectedYear,
+        role: selectedRole === "All" ? undefined : selectedRole,
+        paymentStatus: selectedStatus === "All" ? undefined : selectedStatus,
+        search: searchTerm || undefined,
+      });
+      if (res && res.payments) {
+        setPayments(res.payments);
+      }
+    } catch (err: any) {
+      console.error("Error fetching payroll payments:", err);
+      showToast(t("Error loading payments: ") + (err.response?.data?.message || err.message), "error");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleExport = async (format: string) => {
-    const filename = 'Make_Payment_Report';
-    switch (format) {
-      case 'csv':
-        handleExportCsv(filteredItems, exportColumns, filename);
-        break;
-      case 'excel':
-        try {
-          await exportExcelWithImages(filteredItems, exportColumns, filename, {
-            templateUrl: '/template.xlsx',
-          });
-        } catch {
-          await exportExcelFromTemplate(filteredItems, exportColumns, filename, {
-            templateUrl: '/template.xlsx',
-            startRow: 2,
-          });
-        }
-        break;
-      case 'pdf':
-        try {
-          await exportPdf(filteredItems, exportColumns, filename);
-        } catch (err) {
-          console.error('PDF Export Error:', err);
-        }
-        break;
-      default:
-        break;
+  useEffect(() => {
+    fetchPayments();
+  }, [selectedMonth, selectedYear, selectedRole, selectedStatus]);
+
+  // Filtered payments
+  const filteredPayments = useMemo(() => {
+    if (!searchTerm) return payments;
+    const term = searchTerm.toLowerCase();
+    return payments.filter(
+      (p) =>
+        p.staffName.toLowerCase().includes(term) ||
+        p.payslipNo.toLowerCase().includes(term) ||
+        p.role.toLowerCase().includes(term) ||
+        (p.expenseVoucherNo && p.expenseVoucherNo.toLowerCase().includes(term)) ||
+        (p.transactionReference && p.transactionReference.toLowerCase().includes(term))
+    );
+  }, [payments, searchTerm]);
+
+  // Statistics
+  const summary = useMemo(() => {
+    const totalDisbursed = filteredPayments
+      .filter((p) => p.paymentStatus === "Paid")
+      .reduce((sum, p) => sum + (Number(p.netSalary) || 0), 0);
+
+    const totalPending = filteredPayments
+      .filter((p) => p.paymentStatus !== "Paid")
+      .reduce((sum, p) => sum + (Number(p.netSalary) || 0), 0);
+
+    const paidCount = filteredPayments.filter((p) => p.paymentStatus === "Paid").length;
+    const pendingCount = filteredPayments.filter((p) => p.paymentStatus !== "Paid").length;
+
+    return {
+      totalCount: filteredPayments.length,
+      totalDisbursed,
+      totalPending,
+      paidCount,
+      pendingCount,
+    };
+  }, [filteredPayments]);
+
+  // Open Payment Modal
+  const handleOpenPayModal = (payment: PayrollPaymentItem) => {
+    setSelectedPayment(payment);
+    setPayForm({
+      paymentDate: new Date().toISOString().split("T")[0],
+      paymentMethod: payment.paymentMethod || "Bank Transfer",
+      transactionReference: "",
+      paymentRemarks: `Salary disbursed for ${payment.month} ${payment.year}`,
+    });
+    setPayModalOpen(true);
+  };
+
+  // Submit Payment & Create Expense
+  const handleConfirmPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedPayment) return;
+
+    setActionLoading(true);
+    try {
+      const res = await dataService.paySalary(selectedPayment.id, payForm);
+      showToast(
+        t(
+          `Salary successfully disbursed to ${selectedPayment.staffName}! Auto-created Expense Voucher: ${res.expenseVoucher?.voucherNo}`
+        ),
+        "success"
+      );
+      setPayModalOpen(false);
+      setSelectedPayment(null);
+      fetchPayments();
+    } catch (err: any) {
+      showToast(err.response?.data?.message || err.message || t("Error processing payment"), "error");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // Export
+  const exportColumns: ExportColumn[] = [
+    { header: "Payslip #", accessorKey: "payslipNo" },
+    { header: "Staff Name", accessorKey: "staffName" },
+    { header: "Role", accessorKey: "role" },
+    { header: "Month & Year", accessorKey: "period" },
+    { header: "Gross Earnings (₹)", accessorKey: "gross" },
+    { header: "Deductions (₹)", accessorKey: "deductions" },
+    { header: "Net Salary (₹)", accessorKey: "net" },
+    { header: "Status", accessorKey: "status" },
+    { header: "Payment Mode", accessorKey: "mode" },
+    { header: "Expense Voucher", accessorKey: "voucher" },
+  ];
+
+  const handleExport = async (format: "excel" | "csv" | "copy") => {
+    const prepared = filteredPayments.map((p) => ({
+      payslipNo: p.payslipNo,
+      staffName: p.staffName,
+      role: p.role,
+      period: `${p.month} ${p.year}`,
+      gross: p.totalEarnings,
+      deductions: p.totalDeductions,
+      net: p.netSalary,
+      status: p.paymentStatus,
+      mode: p.paymentMethod || "-",
+      voucher: p.expenseVoucherNo || "-",
+    }));
+
+    const filename = `Payroll_Payments_${selectedMonth}_${selectedYear}`;
+    if (format === "excel") await exportExcelWithImages(prepared, exportColumns, filename);
+    else if (format === "csv") handleExportCsv(prepared, exportColumns, filename);
+    else {
+      handleCopyToClipboard(prepared, exportColumns);
+      showToast(t("Copied to clipboard!"), "success");
     }
   };
 
   return (
     <DashboardLayout>
       <div className="bg-white rounded-[4px] shadow-[0_1px_1px_rgba(0,0,0,.1)] border border-[#e7eaec] overflow-hidden">
+        {/* Header Section using PageHeaderBar */}
         <PageHeaderBar
-          titleKey="Make Payment"
+          titleKey="Salary Disbursement & Payment Module"
           iconName="fa-money"
           breadcrumbLabel="Make Payment"
         />
 
-        <div className="p-[20px]">
-          {/* Prominent Under Construction Hero Card */}
-          <div className="mb-6 bg-gradient-to-r from-[#fef9e7] via-[#fff8e1] to-[#fef5d1] border border-[#f5c6cb] rounded-lg p-6 shadow-sm relative overflow-hidden">
-            <div className="flex flex-col md:flex-row items-center gap-5">
-              <div className="w-16 h-16 rounded-full bg-[#f8ac59] text-white flex items-center justify-center shadow-md flex-shrink-0">
-                <Icon name="fa-wrench" className="text-[28px] animate-pulse" />
+        {/* Main Content Area */}
+        <div className="p-[15px] space-y-4">
+          {/* Top Summary KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="bg-white p-3.5 rounded-[3px] border border-[#e7eaec] shadow-2xs flex items-center gap-3">
+              <div className="p-2.5 bg-blue-50 text-blue-600 rounded">
+                <Icon name="fa-file-text-o" className="text-lg" />
               </div>
-
-              <div className="flex-1 text-center md:text-left">
-                <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#ed5565] text-white text-xs font-bold uppercase rounded-full tracking-wider mb-2 shadow-xs">
-                  <Icon name="fa-exclamation-triangle" className="text-[11px]" />
-                  <span>{t('Under Construction')}</span>
-                </div>
-                <h2 className="text-xl font-bold text-[#444] mb-1.5">
-                  {t('Make Payment Module')} - {t('Field Requirement Needed')}
-                </h2>
-                <p className="text-sm text-[#676a6c] max-w-3xl leading-relaxed m-0">
-                  {t(
-                    'This Make Payment interface is currently undergoing system setup. Specific field requirements, payment gateway API parameters, and disbursement verification workflows are awaiting client specs. The layout below demonstrates the target UI structure.'
-                  )}
-                </p>
+              <div>
+                <span className="text-[12px] font-semibold text-[#676a6c] block">{t("Total Payslips")}</span>
+                <strong className="text-lg font-bold text-[#333]">{summary.totalCount} {t("Slips")}</strong>
               </div>
+            </div>
 
-              <div className="flex-shrink-0">
-                <span className="inline-block bg-white border border-[#f8ac59] text-[#f8ac59] font-bold text-xs px-4 py-2 rounded-md shadow-xs">
-                  {t('Status: Field Requirement Needed')}
+            <div className="bg-white p-3.5 rounded-[3px] border border-[#e7eaec] shadow-2xs flex items-center gap-3">
+              <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded">
+                <Icon name="fa-check-circle" className="text-lg" />
+              </div>
+              <div>
+                <span className="text-[12px] font-semibold text-[#676a6c] block">{t("Total Disbursed")}</span>
+                <strong className="text-lg font-bold text-[#333]">₹{summary.totalDisbursed.toLocaleString("en-IN")}</strong>
+              </div>
+            </div>
+
+            <div className="bg-white p-3.5 rounded-[3px] border border-[#e7eaec] shadow-2xs flex items-center gap-3">
+              <div className="p-2.5 bg-amber-50 text-amber-600 rounded">
+                <Icon name="fa-clock-o" className="text-lg" />
+              </div>
+              <div>
+                <span className="text-[12px] font-semibold text-[#676a6c] block">{t("Pending Payouts")}</span>
+                <strong className="text-lg font-bold text-[#333]">₹{summary.totalPending.toLocaleString("en-IN")}</strong>
+              </div>
+            </div>
+
+            <div className="bg-white p-3.5 rounded-[3px] border border-[#e7eaec] shadow-2xs flex items-center gap-3">
+              <div className="p-2.5 bg-purple-50 text-purple-600 rounded">
+                <Icon name="fa-book" className="text-lg" />
+              </div>
+              <div>
+                <span className="text-[12px] font-semibold text-[#676a6c] block">{t("Expense Ledger Linked")}</span>
+                <strong className="text-xs font-extrabold text-[#333]">LEDG-PAYROLL</strong>
+              </div>
+            </div>
+          </div>
+
+        {/* Filter Bar */}
+        <div className="bg-white border border-[#e7eaec] rounded p-4 shadow-xs grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+          <div>
+            <label className="block text-xs font-semibold text-[#676a6c] uppercase mb-1">{t("Role")}</label>
+            <Select value={selectedRole} onChange={(e) => setSelectedRole(e.target.value)}>
+              <option value="All">{t("All Roles")}</option>
+              <option value="Teacher">{t("Teacher")}</option>
+              <option value="Staff">{t("Staff")}</option>
+              <option value="Accountant">{t("Accountant")}</option>
+              <option value="Librarian">{t("Librarian")}</option>
+              <option value="Receptionist">{t("Receptionist")}</option>
+            </Select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#676a6c] uppercase mb-1">{t("Month")}</label>
+            <Select value={selectedMonth} onChange={(e) => setSelectedMonth(e.target.value)}>
+              <option value="All">{t("All Months")}</option>
+              {MONTHS_LIST.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#676a6c] uppercase mb-1">{t("Year")}</label>
+            <Select value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)}>
+              {YEARS_LIST.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#676a6c] uppercase mb-1">{t("Payment Status")}</label>
+            <Select value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)}>
+              <option value="All">{t("All Statuses")}</option>
+              <option value="Unpaid">{t("Unpaid / Pending")}</option>
+              <option value="Paid">{t("Paid (Disbursed)")}</option>
+            </Select>
+          </div>
+        </div>
+
+        {/* Payment Data Table Card matching GenericTablePage */}
+        <div className="border border-[#e7eaec] rounded-[3px] overflow-hidden bg-white">
+          {/* Single Unified Header: Tab Title + Export Buttons on Left, Search on Right */}
+          <div className="bg-[#f5f5f5] border-b border-[#e7eaec] px-4 py-2 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 select-none">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 bg-white border border-[#e7eaec] rounded px-3 py-1.5 text-[13px] font-bold text-dark shadow-2xs">
+                <Icon name="fa-money" className="mr-0.5 text-gray-700" />
+                <span>{t("Salary Disbursement & Payout Records")}</span>
+                <span className="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-100 text-emerald-800 font-bold">
+                  {filteredPayments.length}
                 </span>
+              </span>
+
+              <div className="hidden sm:block h-4 w-[1px] bg-[#d2d4d6]" />
+
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleExport("copy")}
+                  className="px-2.5 py-1 text-xs font-medium text-dark bg-white border border-[#ccc] rounded hover:bg-gray-50 transition-colors shadow-2xs cursor-pointer inline-flex items-center gap-1"
+                >
+                  <Icon name="fa-copy" /> <span>{t("Copy")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExport("csv")}
+                  className="px-2.5 py-1 text-xs font-medium text-dark bg-white border border-[#ccc] rounded hover:bg-gray-50 transition-colors shadow-2xs cursor-pointer inline-flex items-center gap-1"
+                >
+                  <Icon name="fa-file-text-o" /> <span>{t("CSV")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExport("excel")}
+                  className="px-2.5 py-1 text-xs font-medium text-dark bg-white border border-[#ccc] rounded hover:bg-gray-50 transition-colors shadow-2xs cursor-pointer inline-flex items-center gap-1"
+                >
+                  <Icon name="fa-file-excel-o" /> <span>{t("Excel")}</span>
+                </button>
               </div>
             </div>
-          </div>
 
-          {/* Filter Bar */}
-          <div className="bg-[#f8f9fa] border border-[#e7eaec] rounded p-4 mb-5 grid grid-cols-1 sm:grid-cols-4 gap-4 items-end shadow-xs">
-            <div>
-              <label className="block text-xs font-semibold text-[#676a6c] uppercase mb-1.5">
-                {t('Role')}
-              </label>
-              <select
-                value={selectedRole}
-                onChange={(e) => setSelectedRole(e.target.value)}
-                className="w-full border border-[#dfe6e9] rounded px-3 py-2 text-xs text-dark focus:outline-none focus:ring-1 focus:ring-[#1ab394] bg-white shadow-2xs"
-              >
-                {rolesList.map((r) => (
-                  <option key={r} value={r}>{r}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[#676a6c] uppercase mb-1.5">
-                {t('Month')}
-              </label>
-              <select
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                className="w-full border border-[#dfe6e9] rounded px-3 py-2 text-xs text-dark focus:outline-none focus:ring-1 focus:ring-[#1ab394] bg-white shadow-2xs"
-              >
-                {monthsList.map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[#676a6c] uppercase mb-1.5">
-                {t('Year')}
-              </label>
-              <select
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(e.target.value)}
-                className="w-full border border-[#dfe6e9] rounded px-3 py-2 text-xs text-dark focus:outline-none focus:ring-1 focus:ring-[#1ab394] bg-white shadow-2xs"
-              >
-                {yearsList.map((y) => (
-                  <option key={y} value={y}>{y}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <Button
-                type="button"
-                variant="success"
-                size="sm"
-                className="w-full bg-[#1ab394] hover:bg-[#18a689] text-white flex items-center justify-center gap-2 py-2 text-xs font-medium"
-              >
-                <Icon name="fa-filter" className="text-[12px]" />
-                <span>{t('Filter Payments')}</span>
-              </Button>
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-semibold text-[#676a6c]">{t("Search")}:</label>
+              <input
+                type="text"
+                placeholder={t("Search by name, payslip #, voucher...")}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="border border-[#ccc] rounded px-2.5 py-1 text-xs text-dark bg-white focus:outline-none focus:ring-1 focus:ring-[#1ab394] w-48 sm:w-64"
+              />
             </div>
           </div>
+          {loading ? (
+            <div className="p-12 text-center">
+              <Spinner size="lg" />
+            </div>
+          ) : filteredPayments.length === 0 ? (
+            <div className="p-12 text-center text-gray-500 italic">
+              {t("No payroll payment records found for selected period. Generate payslips in 'Manage Salary' first.")}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-[#f9f9f9] border-b border-[#e1e1e1] text-[#444] font-semibold">
+                    <th className="px-3 py-2.5 border-r border-[#eee]">#</th>
+                    <th className="px-3 py-2.5 border-r border-[#eee]">{t("Payslip #")}</th>
+                    <th className="px-3 py-2.5 border-r border-[#eee]">{t("Staff Name")}</th>
+                    <th className="px-3 py-2.5 border-r border-[#eee]">{t("Role / Designation")}</th>
+                    <th className="px-3 py-2.5 border-r border-[#eee]">{t("Month & Year")}</th>
+                    <th className="px-3 py-2.5 border-r border-[#eee] text-right">{t("Gross (₹)")}</th>
+                    <th className="px-3 py-2.5 border-r border-[#eee] text-right">{t("Deductions (₹)")}</th>
+                    <th className="px-3 py-2.5 border-r border-[#eee] text-right">{t("Net Salary (₹)")}</th>
+                    <th className="px-3 py-2.5 border-r border-[#eee] text-center">{t("Status")}</th>
+                    <th className="px-3 py-2.5 border-r border-[#eee]">{t("Linked Expense Voucher")}</th>
+                    <th className="px-3 py-2.5 text-center">{t("Actions")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredPayments.map((p, idx) => (
+                    <tr key={p.id} className="border-b border-[#eee] hover:bg-[#fcfcfc] transition-colors">
+                      <td className="px-3 py-2.5 border-r border-[#eee] text-gray-400 font-mono">{idx + 1}</td>
+                      <td className="px-3 py-2.5 border-r border-[#eee] font-mono font-bold text-teal">
+                        {p.payslipNo}
+                      </td>
+                      <td className="px-3 py-2.5 border-r border-[#eee] font-bold text-gray-900">
+                        {p.staffName}
+                      </td>
+                      <td className="px-3 py-2.5 border-r border-[#eee]">
+                        <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-gray-100 text-gray-700">
+                          {p.designation || p.role}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5 border-r border-[#eee] text-gray-600 font-medium">
+                        {p.month} {p.year}
+                      </td>
+                      <td className="px-3 py-2.5 border-r border-[#eee] text-right font-medium text-gray-700">
+                        ₹{p.totalEarnings?.toLocaleString("en-IN")}
+                      </td>
+                      <td className="px-3 py-2.5 border-r border-[#eee] text-right font-semibold text-rose-600">
+                        -₹{p.totalDeductions?.toLocaleString("en-IN")}
+                      </td>
+                      <td className="px-3 py-2.5 border-r border-[#eee] text-right font-black text-emerald-700 text-sm">
+                        ₹{p.netSalary?.toLocaleString("en-IN")}
+                      </td>
+                      <td className="px-3 py-2.5 border-r border-[#eee] text-center">
+                        {p.paymentStatus === "Paid" ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                            <Icon name="fa-check-circle" /> {t("Paid")}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                            <Icon name="fa-clock-o" /> {t("Unpaid")}
+                          </span>
+                        )}
+                      </td>
+                      {/* Linked Expense Voucher */}
+                      <td className="px-3 py-2.5 border-r border-[#eee]">
+                        {p.expenseVoucherNo ? (
+                          <div className="font-mono text-xs font-bold text-purple-700 flex items-center gap-1 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
+                            <Icon name="fa-link text-[10px]" />
+                            <span>{p.expenseVoucherNo}</span>
+                          </div>
+                        ) : (
+                          <span className="text-gray-400 italic text-[11px]">{t("Appears on payment")}</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 text-center space-x-1 whitespace-nowrap">
+                        {/* Disburse / Pay Salary */}
+                        {p.paymentStatus !== "Paid" && isAdminOrAccountant && (
+                          <button
+                            type="button"
+                            title={t("Pay Salary & Log to Expenses")}
+                            onClick={() => handleOpenPayModal(p)}
+                            className="px-2.5 py-1 bg-[#1ab394] hover:bg-[#18a689] text-white font-bold rounded text-xs transition-colors cursor-pointer inline-flex items-center gap-1 shadow-2xs"
+                          >
+                            <Icon name="fa-credit-card" />
+                            <span>{t("Pay Salary")}</span>
+                          </button>
+                        )}
 
-          {/* Main Table Container */}
-          <div className="border border-[#e7eaec] rounded-[3px] overflow-hidden shadow-xs">
-            {/* Top Action Toolbar */}
-            <div className="bg-[#f8f9fa] border-b border-[#e7eaec] px-[15px] py-[10px] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 select-none">
-              <div className="flex items-center gap-2">
-                <Button variant="export" size="sm" onClick={handleCopy}>{t('Copy')}</Button>
-                <Button variant="export" size="sm" onClick={() => handleExport('excel')}>{t('Excel')}</Button>
-                <Button variant="export" size="sm" onClick={() => handleExport('csv')}>{t('CSV')}</Button>
-                <Button variant="export" size="sm" onClick={() => handleExport('pdf')}>{t('PDF')}</Button>
+                        {/* View Payslip */}
+                        <button
+                          type="button"
+                          title={t("View Payslip")}
+                          onClick={() => {
+                            setViewingPayslip(p);
+                            setPayslipModalOpen(true);
+                          }}
+                          className="p-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded transition-colors cursor-pointer border border-blue-200"
+                        >
+                          <Icon name="fa-eye" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+
+      {/* ========================================================================= */}
+      {/* MODAL: PAY SALARY & AUTOMATICALLY LOG TO EXPENSE LEDGER                    */}
+      {/* ========================================================================= */}
+      {selectedPayment && (
+        <Modal
+          isOpen={payModalOpen}
+          onClose={() => setPayModalOpen(false)}
+          title={`${t("Disburse Salary")} — ${selectedPayment.staffName} (${selectedPayment.month} ${selectedPayment.year})`}
+          maxWidthClass="max-w-md"
+        >
+          <form onSubmit={handleConfirmPayment} className="space-y-3.5 text-xs p-1">
+            {/* Amount Banner */}
+            <div className="bg-emerald-50 border-2 border-emerald-400 rounded-lg p-3.5 text-center">
+              <span className="text-[11px] text-emerald-800 uppercase font-bold tracking-wider block">
+                {t("Net Amount to Disburse")}
+              </span>
+              <div className="text-3xl font-black text-emerald-700 mt-0.5">
+                ₹{selectedPayment.netSalary?.toLocaleString("en-IN")}
+              </div>
+              <span className="text-[10px] text-emerald-600 italic block mt-1">
+                {numberToIndianWords(selectedPayment.netSalary || 0)}
+              </span>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#676a6c] mb-1">
+                {t("Payment Disbursement Date")} <span className="text-red-500">*</span>
+              </label>
+              <Input
+                type="date"
+                value={payForm.paymentDate}
+                onChange={(e) => setPayForm({ ...payForm, paymentDate: e.target.value })}
+                required
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-[#676a6c] mb-1">
+                  {t("Payment Mode")} <span className="text-red-500">*</span>
+                </label>
+                <Select
+                  value={payForm.paymentMethod}
+                  onChange={(e) => setPayForm({ ...payForm, paymentMethod: e.target.value })}
+                >
+                  <option value="Bank Transfer">Bank Transfer (NEFT/RTGS)</option>
+                  <option value="UPI">UPI</option>
+                  <option value="Cheque">Cheque</option>
+                  <option value="Cash">Cash</option>
+                </Select>
               </div>
 
-              <div className="flex items-center gap-2">
-                <span className="text-[13px] text-muted font-medium">{t('Search')}:</span>
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="border border-[#dfe6e9] rounded px-3 py-1.5 text-[13px] text-dark focus:outline-none focus:ring-1 focus:ring-[#1ab394] bg-white shadow-sm w-full sm:w-48"
-                  placeholder={t('Search...')}
+              <div>
+                <label className="block text-xs font-semibold text-[#676a6c] mb-1">
+                  {t("Transaction Ref / Cheque #")}
+                </label>
+                <Input
+                  value={payForm.transactionReference}
+                  onChange={(e) => setPayForm({ ...payForm, transactionReference: e.target.value })}
+                  placeholder="e.g. UTR-12345678"
                 />
               </div>
             </div>
 
-            {/* Data Table */}
-            <div className="overflow-x-auto w-full">
-              <table className="w-full border-collapse">
-                <thead className="bg-[#f8f9fa] border-b border-[#e7eaec] select-none">
-                  <tr>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-[#676a6c] uppercase tracking-wider w-12">#</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-[#676a6c] uppercase tracking-wider">{t('Name')}</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-[#676a6c] uppercase tracking-wider w-32">{t('Role')}</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-[#676a6c] uppercase tracking-wider w-36">{t('Gross Salary')}</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-[#676a6c] uppercase tracking-wider w-36">{t('Payment Method')}</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-[#676a6c] uppercase tracking-wider w-36">{t('Payment Date')}</th>
-                    <th className="px-4 py-3 text-center text-xs font-semibold text-[#676a6c] uppercase tracking-wider w-28">{t('Status')}</th>
-                    <th className="px-4 py-3 text-center text-xs font-semibold text-[#676a6c] uppercase tracking-wider w-28">{t('Action')}</th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-[#e7eaec] text-[13px] text-[#676a6c]">
-                  {paginatedItems.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="px-4 py-6 text-center text-gray-500 italic">
-                        {t('No Payment records found (Field Requirement Needed)')}
-                      </td>
-                    </tr>
-                  ) : (
-                    paginatedItems.map((item, idx) => (
-                      <tr key={item.id} className="hover:bg-[#f5f5f5] transition-colors">
-                        <td className="px-4 py-3 font-medium text-gray-700">{startIndex + idx + 1}</td>
-                        <td className="px-4 py-3 font-semibold text-gray-800 flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-full bg-[#ebf5fb] text-[#2980b9] font-bold flex items-center justify-center text-xs border border-[#a9cce3]">
-                            {item.name.charAt(0)}
-                          </div>
-                          <span>{item.name}</span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[#f3f3f4] text-[#676a6c] border border-[#e7eaec]">
-                            {item.role}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 font-semibold text-[#1ab394]">{item.grossSalary}</td>
-                        <td className="px-4 py-3 font-medium text-gray-700">{item.paymentMethod}</td>
-                        <td className="px-4 py-3 text-gray-600">{item.paymentDate}</td>
-                        <td className="px-4 py-3 text-center">
-                          <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold ${
-                              item.status === 'Paid'
-                                ? 'bg-[#e8f8f5] text-[#1ab394] border border-[#a3e4d7]'
-                                : 'bg-[#fef9e7] text-[#f8ac59] border border-[#fdebd0]'
-                            }`}
-                          >
-                            {item.status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-center">
-                          <div className="flex items-center justify-center space-x-1.5">
-                            <button
-                              type="button"
-                              onClick={() => viewModal.open(item)}
-                              className="p-1.5 rounded bg-[#1c84c6] hover:bg-[#1a7bb9] text-white transition-colors"
-                              title={t('View Details')}
-                            >
-                              <Icon name="fa-eye" className="text-[12px]" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+            <div>
+              <label className="block text-xs font-semibold text-[#676a6c] mb-1">{t("Remarks / Notes")}</label>
+              <Input
+                value={payForm.paymentRemarks}
+                onChange={(e) => setPayForm({ ...payForm, paymentRemarks: e.target.value })}
+                placeholder="Optional remarks"
+              />
             </div>
 
-            {/* Table Footer / Pagination */}
-            <div className="bg-[#f8f9fa] border-t border-[#e7eaec] px-[15px] py-[10px] flex flex-col sm:flex-row items-center justify-between gap-3 select-none text-[13px] text-muted">
-              <div>
-                {t('Showing')} {filteredItems.length === 0 ? 0 : startIndex + 1} {t('to')}{' '}
-                {Math.min(startIndex + itemsPerPage, filteredItems.length)} {t('of')} {filteredItems.length} {t('entries')}
-              </div>
-
-              <div className="flex items-center space-x-1">
-                <button
-                  type="button"
-                  disabled={currentPage === 1}
-                  onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                  className="px-3 py-1 rounded border border-[#dfe6e9] bg-white text-[13px] hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  {t('Previous')}
-                </button>
-
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                  <button
-                    key={page}
-                    type="button"
-                    onClick={() => setCurrentPage(page)}
-                    className={`px-3 py-1 rounded text-[13px] font-medium transition-colors ${
-                      currentPage === page
-                        ? 'bg-[#1ab394] text-white border border-[#1ab394]'
-                        : 'bg-white border border-[#dfe6e9] text-[#676a6c] hover:bg-gray-100'
-                    }`}
-                  >
-                    {page}
-                  </button>
-                ))}
-
-                <button
-                  type="button"
-                  disabled={currentPage === totalPages || filteredItems.length === 0}
-                  onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
-                  className="px-3 py-1 rounded border border-[#dfe6e9] bg-white text-[13px] hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  {t('Next')}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* View Payment Details Modal */}
-      {viewModal.isOpen && viewModal.activeItem && (
-        <Modal
-          isOpen={viewModal.isOpen}
-          onClose={viewModal.close}
-          title={`${t('Payment Details')} - ${viewModal.activeItem.name}`}
-        >
-          <div className="space-y-4 text-sm text-gray-700">
-            <div className="grid grid-cols-2 gap-3 bg-[#f8f9fa] p-3.5 rounded border border-[#e7eaec]">
-              <div>
-                <span className="text-xs font-semibold text-muted block uppercase mb-1">{t('Staff Name')}</span>
-                <span className="font-bold text-gray-800 text-base">{viewModal.activeItem.name}</span>
-              </div>
-              <div>
-                <span className="text-xs font-semibold text-muted block uppercase mb-1">{t('Role')}</span>
-                <span className="font-semibold text-gray-800">{viewModal.activeItem.role}</span>
-              </div>
-              <div>
-                <span className="text-xs font-semibold text-muted block uppercase mb-1">{t('Gross Salary')}</span>
-                <span className="font-bold text-[#1ab394]">{viewModal.activeItem.grossSalary}</span>
-              </div>
-              <div>
-                <span className="text-xs font-semibold text-muted block uppercase mb-1">{t('Payment Method')}</span>
-                <span className="font-medium text-gray-800">{viewModal.activeItem.paymentMethod}</span>
-              </div>
-              <div>
-                <span className="text-xs font-semibold text-muted block uppercase mb-1">{t('Payment Date')}</span>
-                <span className="font-medium text-gray-700">{viewModal.activeItem.paymentDate}</span>
-              </div>
-              <div>
-                <span className="text-xs font-semibold text-muted block uppercase mb-1">{t('Status')}</span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-[#e8f8f5] text-[#1ab394] border border-[#a3e4d7]">
-                  {viewModal.activeItem.status}
-                </span>
-              </div>
+            {/* Crucial Note about Automatic Expense Integration */}
+            <div className="bg-purple-50 border border-purple-200 rounded p-2.5 text-purple-900 text-[11px] flex items-start gap-2">
+              <Icon name="fa-info-circle text-purple-600 mt-0.5" />
+              <span>
+                <strong>{t("Automatic Expense Integration:")}</strong>{" "}
+                {t(
+                  "Confirming this salary disbursement will immediately record a linked Expense Voucher in the Accounting module under 'Staff Salaries & Payroll'."
+                )}
+              </span>
             </div>
 
-            <div className="flex justify-end pt-3 border-t border-[#e7eaec]">
-              <Button type="button" variant="secondary" onClick={viewModal.close}>
-                {t('Close')}
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#eee]">
+              <Button variant="secondary" onClick={() => setPayModalOpen(false)}>
+                {t("Cancel")}
               </Button>
+              <Button
+                variant="primary"
+                type="submit"
+                disabled={actionLoading}
+                className="bg-[#1ab394] hover:bg-[#18a689] text-white font-bold"
+              >
+                {actionLoading ? <Icon name="fa-spinner" className="fa-spin mr-1" /> : <Icon name="fa-check mr-1" />}
+                <span>{t("Confirm & Disburse Salary")}</span>
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL: OFFICIAL PAYSLIP VIEW & PRINT                                      */}
+      {/* ========================================================================= */}
+      {viewingPayslip && (
+        <Modal
+          isOpen={payslipModalOpen}
+          onClose={() => setPayslipModalOpen(false)}
+          title={`${t("Salary Payslip")} — ${viewingPayslip.payslipNo}`}
+          maxWidthClass="max-w-2xl"
+        >
+          <div className="space-y-3.5 text-xs">
+            <div className="flex justify-end gap-2 pb-2 border-b border-[#eee]">
+              <Button variant="primary" onClick={() => window.print()} className="inline-flex items-center gap-1.5 text-xs">
+                <Icon name="fa-print" /> <span>{t("Print Payslip")}</span>
+              </Button>
+              <Button variant="secondary" onClick={() => setPayslipModalOpen(false)} className="text-xs">
+                {t("Close")}
+              </Button>
+            </div>
+
+            <div className="bg-white p-5 border border-slate-300 rounded text-slate-800">
+              <div className="text-center pb-2 border-b-2 border-slate-800 mb-2">
+                <h2 className="text-lg font-bold text-slate-900 uppercase m-0">KanakLabs School</h2>
+                <div className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">
+                  SALARY PAYMENT VOUCHER SLIP
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 p-2 bg-slate-50 rounded mb-3 text-xs">
+                <div>
+                  <span className="text-[9px] font-bold text-slate-500 uppercase block">{t("Staff Name")}</span>
+                  <span className="font-bold text-slate-900">{viewingPayslip.staffName}</span>
+                </div>
+                <div>
+                  <span className="text-[9px] font-bold text-slate-500 uppercase block">{t("Payslip #")}</span>
+                  <span className="font-mono font-bold text-teal">{viewingPayslip.payslipNo}</span>
+                </div>
+                <div>
+                  <span className="text-[9px] font-bold text-slate-500 uppercase block">{t("Pay Period")}</span>
+                  <span className="font-semibold text-slate-800">{viewingPayslip.month} {viewingPayslip.year}</span>
+                </div>
+                <div>
+                  <span className="text-[9px] font-bold text-slate-500 uppercase block">{t("Net Disbursed")}</span>
+                  <span className="font-black text-emerald-700">₹{viewingPayslip.netSalary?.toLocaleString("en-IN")}</span>
+                </div>
+                {viewingPayslip.expenseVoucherNo && (
+                  <div className="col-span-2">
+                    <span className="text-[9px] font-bold text-slate-500 uppercase block">{t("Linked Expense Voucher")}</span>
+                    <span className="font-mono text-purple-700 font-bold">{viewingPayslip.expenseVoucherNo}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-between items-center p-3 bg-emerald-50 border border-emerald-300 rounded font-bold">
+                <span>{t("Total Net Paid")}:</span>
+                <span className="text-xl text-emerald-700">₹{viewingPayslip.netSalary?.toLocaleString("en-IN")}</span>
+              </div>
             </div>
           </div>
         </Modal>

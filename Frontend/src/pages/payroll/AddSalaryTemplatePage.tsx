@@ -34,12 +34,19 @@ export const AddSalaryTemplatePage: React.FC = () => {
     if (isEditMode && id) {
       const loadItem = async () => {
         try {
-          const all = await dataService.getSalaryTemplates();
-          const item = all.find((x) => String(x.id) === String(id));
+          let item: any = null;
+          try {
+            item = await dataService.getSalaryTemplateById(id);
+          } catch {
+            const all = await dataService.getSalaryTemplates();
+            item = all.find((x) => String(x.id) === String(id) || String((x as any)._id) === String(id));
+          }
           if (item) {
             setSalaryGrade(item.salaryGrade || '');
-            setBasicSalary(item.basicSalary || '');
-            setOvertimeRate(item.overtimeRate || '');
+            setBasicSalary(String(item.basicSalary ?? ''));
+            setOvertimeRate(String(item.overtimeRate ?? ''));
+          } else {
+            showToast(t('Salary template not found'), 'error');
           }
         } catch (err: any) {
           showToast(err.message || t('Failed to load data'), 'error');

@@ -52,4 +52,5 @@ export const requireRoles = (...roles) => {
   };
 };
 
+export { auth, auth as authenticate };
 export default auth;

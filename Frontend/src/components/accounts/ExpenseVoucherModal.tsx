@@ -559,11 +559,25 @@ export const ExpenseVoucherModal: React.FC<ExpenseVoucherModalProps> = ({
               }
             `}</style>
 
-            {/* Official Paid Stamp (Top Right) */}
-            <div className="absolute top-3 sm:top-4 right-3 sm:right-4 transform rotate-12 pointer-events-none select-none opacity-85">
-              <div className="border-2 border-teal-600 text-teal-700 bg-teal-50 font-black text-[10px] sm:text-[11px] tracking-wider uppercase px-2.5 py-0.5 rounded shadow-2xs">
-                ✓ PAID & RECORDED
-              </div>
+            {/* Official Status Stamp (Top Right) */}
+            <div className="absolute top-3 sm:top-4 right-3 sm:right-4 transform rotate-12 pointer-events-none select-none opacity-90">
+              {voucher.approvalStatus === "Paid" ? (
+                <div className="border-2 border-emerald-600 text-emerald-700 bg-emerald-50 font-black text-[10px] sm:text-[11px] tracking-wider uppercase px-2.5 py-0.5 rounded shadow-2xs">
+                  ✓ PAID & RECORDED
+                </div>
+              ) : voucher.approvalStatus === "Approved" ? (
+                <div className="border-2 border-blue-600 text-blue-700 bg-blue-50 font-black text-[10px] sm:text-[11px] tracking-wider uppercase px-2.5 py-0.5 rounded shadow-2xs">
+                  ✓ APPROVED BY PRINCIPAL
+                </div>
+              ) : voucher.approvalStatus === "Rejected" ? (
+                <div className="border-2 border-rose-600 text-rose-700 bg-rose-50 font-black text-[10px] sm:text-[11px] tracking-wider uppercase px-2.5 py-0.5 rounded shadow-2xs">
+                  ✗ REJECTED
+                </div>
+              ) : (
+                <div className="border-2 border-amber-600 text-amber-700 bg-amber-50 font-black text-[10px] sm:text-[11px] tracking-wider uppercase px-2.5 py-0.5 rounded shadow-2xs">
+                  ⏳ PENDING APPROVAL
+                </div>
+              )}
             </div>
 
             {/* School Header */}
@@ -625,11 +639,17 @@ export const ExpenseVoucherModal: React.FC<ExpenseVoucherModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 sm:p-2.5 bg-white border border-slate-200 rounded mb-2.5 text-xs">
               <div>
                 <span className="text-[10px] font-bold text-slate-500 uppercase block">
-                  {t("Paid To (Beneficiary / Payee)")}:
+                  {t("Paid To / Vendor")}:
                 </span>
-                <div className="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">
-                  {voucher.paidTo}
+                <div className="text-xs sm:text-sm font-bold text-slate-900 mt-0.5 flex items-center gap-1.5">
+                  <Icon name="fa-truck" className="text-teal" />
+                  <span>{voucher.vendorName || voucher.paidTo}</span>
                 </div>
+                {voucher.vendorName && voucher.paidTo !== voucher.vendorName && (
+                  <div className="text-[10px] text-slate-500 mt-0.5">
+                    Attn: {voucher.paidTo}
+                  </div>
+                )}
               </div>
 
               <div>
@@ -639,6 +659,11 @@ export const ExpenseVoucherModal: React.FC<ExpenseVoucherModalProps> = ({
                 <div className="text-xs sm:text-sm font-bold text-teal mt-0.5">
                   {voucher.ledgerName}
                 </div>
+                {voucher.approvedByName && (
+                  <div className="text-[10px] text-blue-600 font-medium mt-0.5">
+                    Sanctioned by: {voucher.approvedByName} ({voucher.approvedByRole || "Admin"})
+                  </div>
+                )}
               </div>
             </div>
 

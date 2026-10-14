@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Expense from "../models/Expense.js";
 import ExpenseLedger from "../models/ExpenseLedger.js";
+import Vendor from "../models/Vendor.js";
 import ApiError from "../utils/ApiError.js";
 
 // Helper to generate sequential voucher number
@@ -22,6 +23,20 @@ export const expenseService = {
       }
     }
 
+    if (query.vendorId && query.vendorId !== "All") {
+      if (mongoose.Types.ObjectId.isValid(query.vendorId)) {
+        filter.vendorId = query.vendorId;
+      }
+    }
+
+    if (query.approvalStatus && query.approvalStatus !== "All") {
+      filter.approvalStatus = query.approvalStatus;
+    }
+
+    if (query.source && query.source !== "All") {
+      filter.source = query.source;
+    }
+
     if (query.paymentMethod && query.paymentMethod !== "All") {
       filter.paymentMethod = query.paymentMethod;
     }
@@ -40,6 +55,7 @@ export const expenseService = {
         { voucherNo: searchRegex },
         { title: searchRegex },
         { paidTo: searchRegex },
+        { vendorName: searchRegex },
         { referenceNo: searchRegex },
         { ledgerName: searchRegex },
         { note: searchRegex },
@@ -49,12 +65,20 @@ export const expenseService = {
     const expenses = await Expense.find(filter).sort({ date: -1, createdAt: -1 }).lean();
 
     const totalAmount = expenses.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+    const pendingAmount = expenses
+      .filter((e) => e.approvalStatus === "Pending Approval")
+      .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+    const approvedAmount = expenses
+      .filter((e) => e.approvalStatus === "Approved" || e.approvalStatus === "Paid")
+      .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
 
     return {
-      expenses: expenses.map((e) => ({ ...e, id: e._id })),
+      expenses: expenses.map((e) => ({ ...e, id: e._id.toString() })),
       summary: {
         totalCount: expenses.length,
         totalAmount,
+        pendingAmount,
+        approvedAmount,
       },
     };
   },
@@ -68,25 +92,25 @@ export const expenseService = {
     if (!expense) {
       throw ApiError.notFound("Expense record not found");
     }
-    return { ...expense, id: expense._id };
+    return { ...expense, id: expense._id.toString() };
   },
 
-  // Create new expense voucher
+  // Create new expense voucher with Vendor & Approval support
   async createExpense(data, user) {
     const {
       ledgerId,
+      vendorId,
       title,
       date,
       amount,
       paymentMethod,
       referenceNo,
-      paidTo,
       receiptFile,
       note,
     } = data;
 
     if (!ledgerId) {
-      throw ApiError.badRequest("Ledger selection is required");
+      throw ApiError.badRequest("Ledger / Expense Head selection is required");
     }
     if (!mongoose.Types.ObjectId.isValid(ledgerId)) {
       throw ApiError.badRequest("Invalid ledger ID format");
@@ -100,9 +124,6 @@ export const expenseService = {
     if (amount === undefined || amount === null || Number(amount) < 0) {
       throw ApiError.badRequest("A valid non-negative amount is required");
     }
-    if (!paidTo || !paidTo.trim()) {
-      throw ApiError.badRequest("Payee / Vendor name is required");
-    }
 
     // Verify ledger exists and is active
     const ledger = await ExpenseLedger.findById(ledgerId);
@@ -115,6 +136,43 @@ export const expenseService = {
       );
     }
 
+    // Resolve Vendor information if provided
+    let vendorName = data.vendorName || "";
+    let paidTo = data.paidTo ? data.paidTo.trim() : "";
+
+    if (vendorId && mongoose.Types.ObjectId.isValid(vendorId)) {
+      const vendor = await Vendor.findById(vendorId);
+      if (vendor) {
+        vendorName = vendor.companyName;
+        if (!paidTo) {
+          paidTo = vendor.companyName;
+        }
+      }
+    }
+
+    if (!paidTo) {
+      throw ApiError.badRequest("Payee / Vendor name is required");
+    }
+
+    // Approval status handling:
+    // If user is Admin or Principal, they can set Approved or Paid directly.
+    // Otherwise it defaults to "Pending Approval".
+    const userRole = (user?.role || "Staff").toLowerCase();
+    const canAutoApprove = userRole === "admin" || userRole === "principal";
+
+    let approvalStatus = data.approvalStatus || (canAutoApprove ? "Approved" : "Pending Approval");
+    let approvedBy = null;
+    let approvedByName = "";
+    let approvedByRole = "";
+    let approvalDate = "";
+
+    if (approvalStatus === "Approved" || approvalStatus === "Paid") {
+      approvedBy = user?._id || null;
+      approvedByName = user?.name || "Admin";
+      approvedByRole = user?.role || "Admin";
+      approvalDate = new Date().toISOString().split("T")[0];
+    }
+
     // Generate or use unique voucher number
     let voucherNo = data.voucherNo ? data.voucherNo.trim().toUpperCase() : null;
     if (voucherNo) {
@@ -124,7 +182,6 @@ export const expenseService = {
       }
     } else {
       voucherNo = await generateVoucherNumber();
-      // Ensure uniqueness in race condition
       while (await Expense.findOne({ voucherNo })) {
         const rand = Math.floor(1000 + Math.random() * 9000);
         voucherNo = `EXP-${new Date().getFullYear()}-${rand}`;
@@ -135,14 +192,24 @@ export const expenseService = {
       voucherNo,
       ledgerId: ledger._id,
       ledgerName: ledger.name,
+      vendorId: vendorId && mongoose.Types.ObjectId.isValid(vendorId) ? vendorId : null,
+      vendorName,
       title: title.trim(),
       date,
       amount: Number(amount),
       paymentMethod: paymentMethod || "Cash",
       referenceNo: referenceNo ? referenceNo.trim() : "",
-      paidTo: paidTo.trim(),
+      paidTo,
       receiptFile: receiptFile || "",
       note: note ? note.trim() : "",
+      approvalStatus,
+      approvedBy,
+      approvedByName,
+      approvedByRole,
+      approvalDate,
+      approvalRemarks: data.approvalRemarks || "",
+      source: data.source || "Direct",
+      payrollId: data.payrollId || null,
       recordedBy: user?._id,
       recordedByName: user?.name || "Admin",
       recordedByRole: user?.role || "Admin",
@@ -153,7 +220,7 @@ export const expenseService = {
   },
 
   // Update expense voucher
-  async updateExpense(id, data) {
+  async updateExpense(id, data, user) {
     if (!mongoose.Types.ObjectId.isValid(id)) {
       throw ApiError.badRequest("Invalid expense ID format");
     }
@@ -165,6 +232,7 @@ export const expenseService = {
 
     const {
       ledgerId,
+      vendorId,
       title,
       date,
       amount,
@@ -173,6 +241,8 @@ export const expenseService = {
       paidTo,
       receiptFile,
       note,
+      approvalStatus,
+      approvalRemarks,
     } = data;
 
     if (ledgerId && ledgerId !== String(expense.ledgerId)) {
@@ -185,6 +255,19 @@ export const expenseService = {
       }
       expense.ledgerId = newLedger._id;
       expense.ledgerName = newLedger.name;
+    }
+
+    if (vendorId !== undefined) {
+      if (vendorId && mongoose.Types.ObjectId.isValid(vendorId)) {
+        const vendor = await Vendor.findById(vendorId);
+        if (vendor) {
+          expense.vendorId = vendor._id;
+          expense.vendorName = vendor.companyName;
+        }
+      } else {
+        expense.vendorId = null;
+        expense.vendorName = "";
+      }
     }
 
     if (title) expense.title = title.trim();
@@ -200,6 +283,90 @@ export const expenseService = {
     if (paidTo) expense.paidTo = paidTo.trim();
     if (receiptFile !== undefined) expense.receiptFile = receiptFile;
     if (note !== undefined) expense.note = note.trim();
+
+    // Approval status change
+    if (approvalStatus && approvalStatus !== expense.approvalStatus) {
+      expense.approvalStatus = approvalStatus;
+      if (approvalStatus === "Approved" || approvalStatus === "Paid") {
+        expense.approvedBy = user?._id || expense.approvedBy;
+        expense.approvedByName = user?.name || expense.approvedByName || "Admin";
+        expense.approvedByRole = user?.role || expense.approvedByRole || "Admin";
+        expense.approvalDate = new Date().toISOString().split("T")[0];
+      }
+    }
+    if (approvalRemarks !== undefined) expense.approvalRemarks = approvalRemarks;
+
+    await expense.save();
+    return expense;
+  },
+
+  // Approve expense (Principal / Admin)
+  async approveExpense(id, user, remarks = "") {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw ApiError.badRequest("Invalid expense ID format");
+    }
+
+    const expense = await Expense.findById(id);
+    if (!expense) {
+      throw ApiError.notFound("Expense record not found");
+    }
+
+    expense.approvalStatus = "Approved";
+    expense.approvedBy = user?._id;
+    expense.approvedByName = user?.name || "Principal / Admin";
+    expense.approvedByRole = user?.role || "Admin";
+    expense.approvalDate = new Date().toISOString().split("T")[0];
+    if (remarks) expense.approvalRemarks = remarks;
+
+    await expense.save();
+    return expense;
+  },
+
+  // Reject expense (Principal / Admin)
+  async rejectExpense(id, user, remarks = "") {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw ApiError.badRequest("Invalid expense ID format");
+    }
+
+    const expense = await Expense.findById(id);
+    if (!expense) {
+      throw ApiError.notFound("Expense record not found");
+    }
+
+    expense.approvalStatus = "Rejected";
+    expense.approvedBy = user?._id;
+    expense.approvedByName = user?.name || "Principal / Admin";
+    expense.approvedByRole = user?.role || "Admin";
+    expense.approvalDate = new Date().toISOString().split("T")[0];
+    expense.approvalRemarks = remarks || "Rejected by Administrator";
+
+    await expense.save();
+    return expense;
+  },
+
+  // Mark as Paid
+  async markExpensePaid(id, user, paymentDetails = {}) {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw ApiError.badRequest("Invalid expense ID format");
+    }
+
+    const expense = await Expense.findById(id);
+    if (!expense) {
+      throw ApiError.notFound("Expense record not found");
+    }
+
+    expense.approvalStatus = "Paid";
+    if (paymentDetails.paymentMethod) expense.paymentMethod = paymentDetails.paymentMethod;
+    if (paymentDetails.referenceNo) expense.referenceNo = paymentDetails.referenceNo;
+    if (paymentDetails.date) expense.date = paymentDetails.date;
+    if (paymentDetails.note) expense.note = paymentDetails.note;
+
+    if (!expense.approvedBy) {
+      expense.approvedBy = user?._id;
+      expense.approvedByName = user?.name || "Admin";
+      expense.approvedByRole = user?.role || "Admin";
+      expense.approvalDate = new Date().toISOString().split("T")[0];
+    }
 
     await expense.save();
     return expense;

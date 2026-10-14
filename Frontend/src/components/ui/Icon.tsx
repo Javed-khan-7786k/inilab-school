@@ -77,6 +77,21 @@ const iconMap: Record<string, React.ComponentType<Lucide.LucideProps>> = {
   "fa-shield": Lucide.Shield,
   "fa-question-circle": Lucide.HelpCircle,
   "fa-whatsapp": Lucide.MessageSquare,
+  "fa-magic": Lucide.Sparkles,
+  "fa-wand": Lucide.Wand2,
+  "fa-calculator": Lucide.Calculator,
+  "fa-truck": Lucide.Truck,
+  "fa-file-text-o": Lucide.FileText,
+  "fa-trash-o": Lucide.Trash2,
+  "fa-refresh": Lucide.RefreshCw,
+  "fa-credit-card": Lucide.CreditCard,
+  "fa-history": Lucide.History,
+  "fa-link": Lucide.Link,
+  "fa-exchange": Lucide.ArrowLeftRight,
+  "fa-line-chart": Lucide.LineChart,
+  "fa-pie-chart": Lucide.PieChart,
+  "fa-file-excel-o": Lucide.FileSpreadsheet,
+  "fa-file-excel": Lucide.FileSpreadsheet,
 };
 
 interface IconProps {

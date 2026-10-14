@@ -33,11 +33,18 @@ export const AddHourlyTemplatePage: React.FC = () => {
     if (isEditMode && id) {
       const loadItem = async () => {
         try {
-          const all = await dataService.getHourlyTemplates();
-          const item = all.find((x) => String(x.id) === String(id));
+          let item: any = null;
+          try {
+            item = await dataService.getHourlyTemplateById(id);
+          } catch {
+            const all = await dataService.getHourlyTemplates();
+            item = all.find((x) => String(x.id) === String(id) || String((x as any)._id) === String(id));
+          }
           if (item) {
             setHourlyGrade(item.hourlyGrade || '');
-            setHourlyRate(item.hourlyRate || '');
+            setHourlyRate(String(item.hourlyRate ?? ''));
+          } else {
+            showToast(t('Hourly template not found'), 'error');
           }
         } catch (err: any) {
           showToast(err.message || t('Failed to load data'), 'error');

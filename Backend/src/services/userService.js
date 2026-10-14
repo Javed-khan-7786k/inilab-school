@@ -31,7 +31,7 @@ class UserService {
       .sort(sort)
       .skip(skip)
       .limit(limitNum)
-      .select("name email role photo username")
+      .select("-password")
       .lean();
 
     const total = await User.countDocuments(filter);
