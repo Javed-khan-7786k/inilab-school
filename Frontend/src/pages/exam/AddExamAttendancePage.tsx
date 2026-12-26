@@ -11,8 +11,9 @@ import { Spinner } from "../../components/ui/Spinner";
 import { dataService } from "../../services/dataService";
 import { useLanguage } from "../../context/LanguageContext";
 import type { ExamItem, ClassItem, SectionItem, SubjectItem } from "../../types";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 
-export const AddExamAttendancePage: React.FC = () => {
+const AddExamAttendancePageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
 
@@ -338,9 +339,7 @@ export const AddExamAttendancePage: React.FC = () => {
             </div>
 
             {loading ? (
-              <div className="p-8 text-center">
-                <Spinner size="lg" />
-              </div>
+              PageSkeletonInline ? <PageSkeletonInline variant="table" rows={6} columns={5} hasAvatar={false} /> : null
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-[13px]">
@@ -459,3 +458,10 @@ export const AddExamAttendancePage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const AddExamAttendancePage = withPageLoader(AddExamAttendancePageBase, {
+  skeleton: "attendance",
+  titleKey: "Add Exam Attendance",
+  iconName: "fa-check-square-o",
+  displayName: "AddExamAttendancePage",
+});

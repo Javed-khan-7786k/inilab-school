@@ -5,14 +5,14 @@ import { Button } from "../../components/ui/Button";
 import { Icon } from "../../components/ui/Icon";
 import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
-import { Spinner } from "../../components/ui/Spinner";
 import { dataService } from "../../services/dataService";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 import { useLanguage } from "../../context/LanguageContext";
 import { authService } from "../../services/authService";
 import { useAlert } from "../../context/AlertContext";
 import type { FeeHeadItem, ClassRateItem, ClassItem } from "../../types";
 
-export function AccountFeeTypesPage() {
+function AccountFeeTypesPageBase({ PageSkeletonInline }: WithPageLoaderInjectedProps) {
   const { t } = useLanguage();
   const { showToast, showAlert, showConfirm } = useAlert();
   const userRole = (authService.getUserRole() || "admin").toLowerCase();
@@ -331,9 +331,7 @@ export function AccountFeeTypesPage() {
         </div>
 
         {loading ? (
-          <div className="bg-white p-12 text-center rounded border border-[#e1e1e1]">
-            <Spinner size="lg" />
-          </div>
+          PageSkeletonInline ? <PageSkeletonInline rows={6} columns={5} hasAvatar={false} /> : null
         ) : activeTab === "heads" ? (
           /* TAB 1: FEE HEADS SETUP */
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -657,4 +655,13 @@ export function AccountFeeTypesPage() {
     </DashboardLayout>
   );
 }
+
+export const AccountFeeTypesPage = withPageLoader(AccountFeeTypesPageBase, {
+  skeleton: "table",
+  titleKey: "Fee Types & Rates",
+  iconName: "fa-cogs",
+  hasAvatar: false,
+  columns: 5,
+  displayName: "AccountFeeTypesPage",
+});
 

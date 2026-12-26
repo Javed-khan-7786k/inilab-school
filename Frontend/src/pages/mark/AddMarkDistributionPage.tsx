@@ -9,8 +9,9 @@ import { Input } from "../../components/ui/Input";
 import { Button } from "../../components/ui/Button";
 import { Spinner } from "../../components/ui/Spinner";
 import { dataService } from "../../services/dataService";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 
-export const AddMarkDistributionPage: React.FC = () => {
+const AddMarkDistributionPageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const { id } = useParams<{ id: string }>();
   const isEditMode = !!id;
   const { t } = useLanguage();
@@ -92,8 +93,12 @@ export const AddMarkDistributionPage: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-          <Spinner size="lg" />
+        <PageHeaderBar
+          titleKey={isEditMode ? "Edit Mark Distribution" : "Add Mark Distribution"}
+          iconName="fa-sliders"
+        />
+        <div className="p-[20px] bg-bodyBg">
+          {PageSkeletonInline ? <PageSkeletonInline /> : null}
         </div>
       </DashboardLayout>
     );
@@ -167,3 +172,10 @@ export const AddMarkDistributionPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const AddMarkDistributionPage = withPageLoader(AddMarkDistributionPageBase, {
+  skeleton: "form",
+  titleKey: "Mark Distribution",
+  iconName: "fa-sliders",
+  displayName: "AddMarkDistributionPage",
+});

@@ -668,8 +668,8 @@ export const ExpenseVoucherModal: React.FC<ExpenseVoucherModalProps> = ({
             </div>
 
             {/* Particulars Table */}
-            <div className="border border-slate-300 rounded overflow-hidden mb-2.5">
-              <table className="w-full text-left text-xs border-collapse">
+            <div className="border border-slate-300 rounded overflow-x-auto mb-2.5">
+              <table className="w-full min-w-[420px] text-left text-xs border-collapse">
                 <thead className="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
                   <tr>
                     <th className="p-2 border-r border-slate-300 w-8 text-center">#</th>

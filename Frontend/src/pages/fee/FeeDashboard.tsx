@@ -15,14 +15,16 @@ import { FeeReceiptsHistoryModal } from "../../components/fee/FeeReceiptsHistory
 import { dataService } from "../../services/dataService";
 import { useLanguage } from "../../context/LanguageContext";
 import type { ClassItem, SectionItem, FeeRecord, FeeReceipt } from "../../types";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 
-const FeeDashboard: React.FC = () => {
+const FeeDashboardBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const { t } = useLanguage();
   const navigate = useNavigate();
 
   const [classesList, setClassesList] = useState<ClassItem[]>([]);
   const [sectionsList, setSectionsList] = useState<SectionItem[]>([]);
   const [feesList, setFeesList] = useState<FeeRecord[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
 
   // Search & Filters
   const [studentSearchTerm, setStudentSearchTerm] = useState<string>("");
@@ -41,6 +43,7 @@ const FeeDashboard: React.FC = () => {
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
 
   const loadAllFees = async () => {
+    setLoading(true);
     try {
       const [classes, sections, fees] = await Promise.all([
         dataService.getClasses().catch(() => []),
@@ -53,6 +56,8 @@ const FeeDashboard: React.FC = () => {
       setFeesList(fees || []);
     } catch (err) {
       console.error("Failed to load fee dashboard data:", err);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -293,6 +298,9 @@ const FeeDashboard: React.FC = () => {
             </div>
           </div>
 
+          {loading && feesList.length === 0 ? (
+            PageSkeletonInline ? <PageSkeletonInline rows={8} columns={8} hasAvatar={true} /> : null
+          ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm border-collapse">
               <thead>
@@ -376,6 +384,7 @@ const FeeDashboard: React.FC = () => {
               </tbody>
             </table>
           </div>
+          )}
         </div>
       </div>
 
@@ -414,5 +423,15 @@ const FeeDashboard: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+const FeeDashboard = withPageLoader(FeeDashboardBase, {
+  skeleton: "table",
+  titleKey: "Fee Dashboard",
+  iconName: "fa-money",
+  breadcrumbLabel: "Fee Management",
+  hasAvatar: true,
+  columns: 8,
+  displayName: "FeeDashboard",
+});
 
 export default FeeDashboard;

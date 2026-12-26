@@ -5,13 +5,13 @@ import { Select } from "../../components/ui/Select";
 import { Input } from "../../components/ui/Input";
 import { Button } from "../../components/ui/Button";
 import { Icon } from "../../components/ui/Icon";
-import { Spinner } from "../../components/ui/Spinner";
 import { dataService } from "../../services/dataService";
 import { schoolSettingApi } from "../../services/api/schoolSettingApi";
 import { useLanguage } from "../../context/LanguageContext";
 import type { ExamItem, ClassItem, SectionItem, StudentListItem, ExamScheduleItem, SubjectItem } from "../../types";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 
-export const ExamAdmitCardPage: React.FC = () => {
+const ExamAdmitCardPageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const { t } = useLanguage();
   const printRef = useRef<HTMLDivElement>(null);
 
@@ -406,9 +406,7 @@ export const ExamAdmitCardPage: React.FC = () => {
 
         {/* Printable Admit Cards Display */}
         {loading ? (
-          <div className="bg-white p-12 text-center rounded border border-[#e1e1e1]">
-            <Spinner size="lg" />
-          </div>
+          PageSkeletonInline ? <PageSkeletonInline variant="detail" /> : null
         ) : hasGenerated && generatedCards.length === 0 ? (
           <div className="bg-white p-8 text-center rounded border border-[#e1e1e1] text-gray-500 italic">
             {t("No student records found matching the criteria.")}
@@ -546,7 +544,7 @@ export const ExamAdmitCardPage: React.FC = () => {
                   </div>
 
                   {/* Signatures */}
-                  <div className="grid grid-cols-3 gap-4 pt-6 border-t border-dashed border-gray-400 text-center text-xs text-gray-600">
+                  <div className="grid grid-cols-1 xs:grid-cols-3 gap-4 pt-6 border-t border-dashed border-gray-400 text-center text-xs text-gray-600">
                     <div>
                       <div className="h-8"></div>
                       <p className="border-t border-gray-400 pt-1 font-semibold">{t("Candidate Signature")}</p>
@@ -571,3 +569,10 @@ export const ExamAdmitCardPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const ExamAdmitCardPage = withPageLoader(ExamAdmitCardPageBase, {
+  skeleton: "detail",
+  titleKey: "Admit Card",
+  iconName: "fa-id-card",
+  displayName: "ExamAdmitCardPage",
+});

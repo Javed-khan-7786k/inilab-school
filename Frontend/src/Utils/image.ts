@@ -1,4 +1,8 @@
-export const DEFAULT_AVATAR = "https://demo.eduking.xyz/uploads/images/default.png";
+export const DEFAULT_AVATAR =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#149c82"/><circle cx="32" cy="24" r="11" fill="#ffffff" opacity="0.92"/><path d="M14 54c1.5-10 9.5-15 18-15s16.5 5 18 15" fill="#ffffff" opacity="0.92"/></svg>'
+  );
 
 const DUMMY_FILENAMES = [
   "photo.jpg",
@@ -30,7 +34,9 @@ const DUMMY_FILENAMES = [
  */
 export const handleImageError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
   e.currentTarget.onerror = null;
-  e.currentTarget.src = DEFAULT_AVATAR;
+  if (e.currentTarget.src !== DEFAULT_AVATAR) {
+    e.currentTarget.src = DEFAULT_AVATAR;
+  }
 };
 
 /**

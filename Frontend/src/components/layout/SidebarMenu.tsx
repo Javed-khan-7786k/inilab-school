@@ -15,9 +15,10 @@ import { SidebarTreeView } from "./SidebarTreeView";
 
 interface SidebarMenuProps {
   menuItems: SidebarEntry[];
+  onNavigate?: () => void;
 }
 
-export function SidebarMenu({ menuItems }: SidebarMenuProps) {
+export function SidebarMenu({ menuItems, onNavigate }: SidebarMenuProps) {
   const location = useLocation();
 
   return (
@@ -38,6 +39,7 @@ export function SidebarMenu({ menuItems }: SidebarMenuProps) {
               label={entry.data.label}
               href={entry.data.href}
               isActive={isActive}
+              onClick={onNavigate}
             />
           );
         }
@@ -59,6 +61,7 @@ export function SidebarMenu({ menuItems }: SidebarMenuProps) {
             defaultOpen={entry.data.defaultOpen || isChildActive}
             children={entry.data.children}
             activeLabel={activeChild ? activeChild.label : undefined}
+            onChildClick={onNavigate}
           />
         );
       })}

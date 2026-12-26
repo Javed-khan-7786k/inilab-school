@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GenericTablePage } from '../../components/common/GenericTablePage';
 import type { Column } from '../../components/common/GenericTablePage';
@@ -6,29 +6,20 @@ import type { Column } from '../../components/common/GenericTablePage';
 import type { Parent } from '../../types';
 import { dataService } from '../../services/dataService';
 import { parentApi } from '../../services/api/parentApi';
-import { useApi } from '../../hooks/useApi';
-import { Spinner } from '../../components/ui/Spinner';
-import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { getPhotoUrl, handleImageError } from '../../Utils/image';
 import { authService } from '../../services/authService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export const ParentPage: React.FC = () => {
+const ParentPageBase: React.FC<WithPageLoaderInjectedProps<Parent[]>> = ({
+  pageData: parents,
+  refetchPage,
+}) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const isAdmin = authService.getUserRole() === 'Admin';
-
-  const { data: parents, loading, error, execute: fetchParents } = useApi<Parent[], []>(
-    () => dataService.getParents(),
-    true,
-    []
-  );
-
-  useEffect(() => {
-    fetchParents();
-  }, [fetchParents]);
 
   const showToast = (message: string, type: 'success' | 'error') => {
     setToast({ message, type });
@@ -40,7 +31,7 @@ export const ParentPage: React.FC = () => {
     try {
       await parentApi.delete(item.id);
       showToast(t('Record deleted successfully'), 'success');
-      fetchParents();
+      void refetchPage?.();
     } catch (err: any) {
       showToast(err.message || t('Error deleting record'), 'error');
     }
@@ -124,22 +115,6 @@ export const ParentPage: React.FC = () => {
     );
   };
 
-  if (loading && (!parents || parents.length === 0)) {
-    return (
-      <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-        <Spinner size="lg" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <ErrorMessage message={error} onRetry={fetchParents} />
-      </div>
-    );
-  }
-
   return (
     <>
       <GenericTablePage<Parent>
@@ -164,3 +139,17 @@ export const ParentPage: React.FC = () => {
     </>
   );
 };
+
+export const ParentPage = withPageLoader<
+  WithPageLoaderInjectedProps<Parent[]>,
+  Parent[]
+>(ParentPageBase, {
+  skeleton: 'table',
+  titleKey: 'Parents',
+  iconName: 'fa-user',
+  hasAvatar: true,
+  columns: 7,
+  fetchData: () => dataService.getParents(),
+  errorFallback: 'Failed to load parents',
+  displayName: 'ParentPage',
+});

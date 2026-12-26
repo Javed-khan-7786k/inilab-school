@@ -9,8 +9,9 @@ import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { Spinner } from '../../components/ui/Spinner';
 import { dataService } from '../../services/dataService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export const AddQuestionLevelPage: React.FC = () => {
+const AddQuestionLevelPageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const { id } = useParams<{ id: string }>();
   const isEditMode = !!id;
   const { t } = useLanguage();
@@ -81,8 +82,12 @@ export const AddQuestionLevelPage: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-          <Spinner size="lg" />
+        <PageHeaderBar
+          titleKey={isEditMode ? 'Edit Question Level' : 'Add Question Level'}
+          iconName="fa-signal"
+        />
+        <div className="p-[20px] bg-bodyBg">
+          {PageSkeletonInline ? <PageSkeletonInline /> : null}
         </div>
       </DashboardLayout>
     );
@@ -158,3 +163,10 @@ export const AddQuestionLevelPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const AddQuestionLevelPage = withPageLoader(AddQuestionLevelPageBase, {
+  skeleton: 'form',
+  titleKey: 'Question Level',
+  iconName: 'fa-signal',
+  displayName: 'AddQuestionLevelPage',
+});

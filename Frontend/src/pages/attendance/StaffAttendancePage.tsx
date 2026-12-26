@@ -7,6 +7,7 @@ import { PageHeaderBar } from "../../components/common/PageHeaderBar";
 import { Button } from "../../components/ui/Button";
 import { Spinner } from "../../components/ui/Spinner";
 import { ErrorMessage } from "../../components/ui/ErrorMessage";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 import { userApi } from "../../services/api/userApi";
 import { teacherApi } from "../../services/api/teacherApi";
 import { attendanceApi } from "../../services/api/attendanceApi";
@@ -14,14 +15,15 @@ import { authService } from "../../services/authService";
 import type { UserItem } from "../../types";
 import { getPhotoUrl, handleImageError } from "../../Utils/image";
 
-interface StaffAttendancePageProps {
+interface StaffAttendancePageProps extends WithPageLoaderInjectedProps {
   title?: string;
   targetRole?: "Teacher" | "Staff" | "All";
 }
 
-export const StaffAttendancePage: React.FC<StaffAttendancePageProps> = ({
+const StaffAttendancePageBase: React.FC<StaffAttendancePageProps> = ({
   title = "Staff Attendance",
   targetRole = "All",
+  PageSkeletonInline,
 }) => {
   const { t } = useLanguage();
   const currentUserRole = authService.getUserRole() || "Admin"; // Principal, Admin, Teacher, etc.
@@ -278,14 +280,12 @@ export const StaffAttendancePage: React.FC<StaffAttendancePageProps> = ({
 
         {/* Content Body */}
         {loading ? (
-          <div className="bg-white p-12 rounded-lg shadow-sm border border-[#e7eaec] flex items-center justify-center">
-            <Spinner size="lg" />
-          </div>
+          PageSkeletonInline ? <PageSkeletonInline /> : null
         ) : error ? (
           <ErrorMessage message={error} onRetry={() => loadStaffData(selectedDate)} />
         ) : (
           <div className="bg-white rounded-lg shadow-sm border border-[#e7eaec] overflow-hidden">
-            <div className="p-4 border-b border-[#e7eaec] bg-[#fdfdfd] flex justify-between items-center">
+            <div className="p-3 sm:p-4 border-b border-[#e7eaec] bg-[#fdfdfd] flex flex-wrap justify-between items-center gap-2">
               <div className="flex items-center gap-2 w-full sm:w-auto">
                 <span className="text-xs font-semibold text-muted">{t("Search Staff")}:</span>
                 <input
@@ -398,3 +398,14 @@ export const StaffAttendancePage: React.FC<StaffAttendancePageProps> = ({
     </DashboardLayout>
   );
 };
+
+export const StaffAttendancePage = withPageLoader<StaffAttendancePageProps>(
+  StaffAttendancePageBase,
+  {
+    skeleton: "attendance",
+    titleKey: "Staff Attendance",
+    iconName: "fa-users",
+    rows: 8,
+    displayName: "StaffAttendancePage",
+  }
+);

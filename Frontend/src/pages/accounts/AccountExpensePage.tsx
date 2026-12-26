@@ -6,8 +6,8 @@ import { Icon } from "../../components/ui/Icon";
 import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
 import { Modal } from "../../components/ui/Modal";
-import { Spinner } from "../../components/ui/Spinner";
 import { dataService } from "../../services/dataService";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 import { authService } from "../../services/authService";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAlert } from "../../context/AlertContext";
@@ -56,7 +56,7 @@ const VENDOR_CATEGORIES = [
   "Other",
 ];
 
-export function AccountExpensePage() {
+function AccountExpensePageBase({ PageSkeletonInline }: WithPageLoaderInjectedProps) {
   const { t } = useLanguage();
   const { showToast, showAlert } = useAlert();
 
@@ -1088,9 +1088,7 @@ export function AccountExpensePage() {
               </div>
 
               {loading ? (
-                <div className="p-12 text-center">
-                  <Spinner size="lg" />
-                </div>
+                PageSkeletonInline ? <PageSkeletonInline rows={8} columns={7} hasAvatar={false} /> : null
               ) : filteredExpenses.length === 0 ? (
                 <div className="p-12 text-center text-gray-500 italic">
                   {t("No expense vouchers match the selected filter criteria.")}
@@ -2075,9 +2073,7 @@ export function AccountExpensePage() {
         maxWidthClass="max-w-4xl"
       >
         {passbookLoading || !statementData ? (
-          <div className="p-12 text-center">
-            <Spinner size="lg" />
-          </div>
+          PageSkeletonInline ? <PageSkeletonInline rows={5} columns={5} hasAvatar={false} /> : null
         ) : (
           <div className="space-y-4 text-xs">
             <div className="bg-[#fcfcfc] p-4 rounded border border-[#e1e1e1]">
@@ -2095,7 +2091,7 @@ export function AccountExpensePage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-4 gap-3 pt-3 text-center">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 text-center">
                 <div className="bg-white p-2.5 rounded border border-[#eee]">
                   <span className="text-[11px] text-gray-500 uppercase font-semibold">{t("Allocated Budget")}</span>
                   <div className="text-base font-bold text-[#333] mt-0.5">
@@ -2209,3 +2205,12 @@ export function AccountExpensePage() {
     </DashboardLayout>
   );
 }
+
+export const AccountExpensePage = withPageLoader(AccountExpensePageBase, {
+  skeleton: "table",
+  titleKey: "School Expense & Vendor Management",
+  iconName: "fa-money",
+  hasAvatar: false,
+  columns: 7,
+  displayName: "AccountExpensePage",
+});

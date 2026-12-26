@@ -1,17 +1,18 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GenericTablePage } from '../../components/common/GenericTablePage';
 import type { Column } from '../../components/common/GenericTablePage';
 import type { MarkItem } from '../../types';
 import { dataService } from '../../services/dataService';
-import { useApi } from '../../hooks/useApi';
-import { Spinner } from '../../components/ui/Spinner';
-import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { authService } from '../../services/authService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export function MarkMarkPage() {
+const MarkMarkPageBase: React.FC<WithPageLoaderInjectedProps<MarkItem[]>> = ({
+  pageData: marks,
+  refetchPage,
+}) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -19,16 +20,6 @@ export function MarkMarkPage() {
 
   const userRole = authService.getUserRole();
   const isAuthorized = userRole === 'Admin' || userRole === 'Principal';
-
-  const { data: marks, loading, error, execute: fetchMarks } = useApi<MarkItem[], []>(
-    () => dataService.getMarks(),
-    true,
-    []
-  );
-
-  useEffect(() => {
-    fetchMarks();
-  }, [fetchMarks]);
 
   const showToast = (message: string, type: 'success' | 'error') => {
     setToast({ message, type });
@@ -40,7 +31,7 @@ export function MarkMarkPage() {
     try {
       await dataService.deleteMark(item.id);
       showToast(t('Mark deleted successfully'), 'success');
-      fetchMarks();
+      void refetchPage?.();
     } catch (err: any) {
       showToast(err.message || t('Error deleting mark'), 'error');
     }
@@ -121,22 +112,6 @@ export function MarkMarkPage() {
     return matchesSearch && matchesClass;
   };
 
-  if (loading && (!marks || marks.length === 0)) {
-    return (
-      <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-        <Spinner size="lg" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <ErrorMessage message={error} onRetry={fetchMarks} />
-      </div>
-    );
-  }
-
   return (
     <>
       <GenericTablePage<MarkItem>
@@ -151,9 +126,9 @@ export function MarkMarkPage() {
 
       {/* View Mark Details Modal */}
       {viewModalItem && (
-        <div className="fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full overflow-hidden animate-fadeIn">
-            <div className="bg-[#1abc9c] text-white px-5 py-3 flex justify-between items-center">
+        <div className="fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full max-h-[90vh] supports-[height:90dvh]:max-h-[90dvh] flex flex-col overflow-hidden animate-fadeIn">
+            <div className="bg-[#1abc9c] text-white px-4 sm:px-5 py-3 flex justify-between items-center gap-2 shrink-0">
               <h3 className="font-semibold text-base m-0 flex items-center gap-2">
                 <Icon name="fa-file-text-o" /> {t("Mark Details")}
               </h3>
@@ -165,7 +140,7 @@ export function MarkMarkPage() {
                 ×
               </button>
             </div>
-            <div className="p-5 space-y-3 text-xs text-[#444]">
+            <div className="p-4 sm:p-5 space-y-3 text-xs text-[#444] overflow-y-auto flex-1 min-h-0">
               <div className="flex items-center gap-3 pb-3 border-b border-[#eee]">
                 <img
                   src={viewModalItem.photo || `https://api.dicebear.com/7.x/avataaars/svg?seed=${viewModalItem.studentName}`}
@@ -233,4 +208,18 @@ export function MarkMarkPage() {
       )}
     </>
   );
-}
+};
+
+export const MarkMarkPage = withPageLoader<
+  WithPageLoaderInjectedProps<MarkItem[]>,
+  MarkItem[]
+>(MarkMarkPageBase, {
+  skeleton: 'table',
+  titleKey: 'Mark',
+  iconName: 'fa-flask',
+  hasAvatar: true,
+  columns: 6,
+  fetchData: () => dataService.getMarks(),
+  errorFallback: 'Failed to load marks',
+  displayName: 'MarkMarkPage',
+});

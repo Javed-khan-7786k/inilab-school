@@ -1,33 +1,24 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GenericTablePage } from '../../components/common/GenericTablePage';
 import type { Column } from '../../components/common/GenericTablePage';
 import type { GradeItem } from '../../types';
 import { dataService } from '../../services/dataService';
-import { useApi } from '../../hooks/useApi';
-import { Spinner } from '../../components/ui/Spinner';
-import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { authService } from '../../services/authService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export function ExamGradePage() {
+const ExamGradePageBase: React.FC<WithPageLoaderInjectedProps<GradeItem[]>> = ({
+  pageData: grades,
+  refetchPage,
+}) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   const userRole = authService.getUserRole();
   const isAuthorized = userRole === 'Admin' || userRole === 'Principal';
-
-  const { data: grades, loading, error, execute: fetchGrades } = useApi<GradeItem[], []>(
-    () => dataService.getGrades(),
-    true,
-    []
-  );
-
-  useEffect(() => {
-    fetchGrades();
-  }, [fetchGrades]);
 
   const showToast = (message: string, type: 'success' | 'error') => {
     setToast({ message, type });
@@ -39,7 +30,7 @@ export function ExamGradePage() {
     try {
       await dataService.deleteGrade(item.id);
       showToast(t('Grade deleted successfully'), 'success');
-      fetchGrades();
+      void refetchPage?.();
     } catch (err: any) {
       showToast(err.message || t('Error deleting grade'), 'error');
     }
@@ -95,22 +86,6 @@ export function ExamGradePage() {
     );
   };
 
-  if (loading && (!grades || grades.length === 0)) {
-    return (
-      <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-        <Spinner size="lg" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <ErrorMessage message={error} onRetry={fetchGrades} />
-      </div>
-    );
-  }
-
   return (
     <>
       <GenericTablePage<GradeItem>
@@ -134,4 +109,18 @@ export function ExamGradePage() {
       )}
     </>
   );
-}
+};
+
+export const ExamGradePage = withPageLoader<
+  WithPageLoaderInjectedProps<GradeItem[]>,
+  GradeItem[]
+>(ExamGradePageBase, {
+  skeleton: 'table',
+  titleKey: 'Grade',
+  iconName: 'fa-graduation-cap',
+  hasAvatar: false,
+  columns: 7,
+  fetchData: () => dataService.getGrades(),
+  errorFallback: 'Failed to load grades',
+  displayName: 'ExamGradePage',
+});

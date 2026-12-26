@@ -6,8 +6,8 @@ import { Icon } from "../../components/ui/Icon";
 import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
 import { Modal } from "../../components/ui/Modal";
-import { Spinner } from "../../components/ui/Spinner";
 import { dataService } from "../../services/dataService";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 import { authService } from "../../services/authService";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAlert } from "../../context/AlertContext";
@@ -36,7 +36,7 @@ const INCOME_CATEGORIES = [
   "Miscellaneous",
 ];
 
-export function AccountIncomePage() {
+function AccountIncomePageBase({ PageSkeletonInline }: WithPageLoaderInjectedProps) {
   const { t } = useLanguage();
   const { showToast } = useAlert();
 
@@ -675,9 +675,7 @@ export function AccountIncomePage() {
               </div>
 
               {loading ? (
-                <div className="p-12 text-center">
-                  <Spinner size="lg" />
-                </div>
+                PageSkeletonInline ? <PageSkeletonInline rows={8} columns={7} hasAvatar={false} /> : null
               ) : filteredIncomes.length === 0 ? (
                 <div className="p-12 text-center text-gray-500 italic">
                   {t("No income receipts recorded yet. Click '+ Record Income Receipt' to add revenue.")}
@@ -1263,7 +1261,7 @@ export function AccountIncomePage() {
               </div>
 
               {/* Signatures */}
-              <div className="pt-6 border-t border-slate-300 grid grid-cols-3 gap-4 text-center text-xs text-slate-600">
+              <div className="pt-6 border-t border-slate-300 grid grid-cols-1 xs:grid-cols-3 gap-4 text-center text-xs text-slate-600">
                 <div>
                   <div className="border-t border-slate-400 pt-1 font-semibold text-[10px]">{t("Cashier / Received By")}</div>
                 </div>
@@ -1281,3 +1279,12 @@ export function AccountIncomePage() {
     </DashboardLayout>
   );
 }
+
+export const AccountIncomePage = withPageLoader(AccountIncomePageBase, {
+  skeleton: "table",
+  titleKey: "Income Management",
+  iconName: "fa-plus-square",
+  hasAvatar: false,
+  columns: 7,
+  displayName: "AccountIncomePage",
+});

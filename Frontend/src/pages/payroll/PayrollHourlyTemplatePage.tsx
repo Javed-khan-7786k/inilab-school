@@ -9,8 +9,8 @@ import { Button } from '../../components/ui/Button';
 import { useSearchAndFilter } from '../../hooks/useSearchAndFilter';
 import { dataService } from '../../services/dataService';
 import type { HourlyTemplateItem } from '../../types';
-import { Spinner } from '../../components/ui/Spinner';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 import {
   type ExportColumn,
   handleCopyToClipboard,
@@ -20,7 +20,7 @@ import {
 } from '../../Utils/exportService';
 import { exportPdf } from '../../Utils/exportPdfwithoutImage';
 
-export function PayrollHourlyTemplatePage() {
+function PayrollHourlyTemplatePageBase({ PageSkeletonInline }: WithPageLoaderInjectedProps) {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [items, setItems] = useState<HourlyTemplateItem[]>([]);
@@ -136,9 +136,7 @@ export function PayrollHourlyTemplatePage() {
           )}
 
           {loading && items.length === 0 ? (
-            <div className="py-8 flex justify-center">
-              <Spinner size="lg" />
-            </div>
+            PageSkeletonInline ? <PageSkeletonInline /> : null
           ) : (
             <div className="border border-[#e7eaec] rounded-[3px] overflow-hidden">
               {/* Top Action Toolbar */}
@@ -272,3 +270,12 @@ export function PayrollHourlyTemplatePage() {
     </DashboardLayout>
   );
 }
+
+export const PayrollHourlyTemplatePage = withPageLoader(PayrollHourlyTemplatePageBase, {
+  skeleton: 'table',
+  titleKey: 'Hourly Template',
+  iconName: 'fa-clock-o',
+  hasAvatar: false,
+  columns: 4,
+  displayName: 'PayrollHourlyTemplatePage',
+});

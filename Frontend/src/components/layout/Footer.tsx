@@ -8,7 +8,7 @@
 
 export function Footer() {
   return (
-    <div className="flex justify-between border-t border-brdr bg-white px-[20px] py-[10px] text-[11px] text-muted">
+    <footer className="mt-auto flex flex-col xs:flex-row items-center justify-between gap-1 text-center xs:text-left border-t border-brdr bg-white px-4 sm:px-[20px] py-[10px] text-[11px] text-muted">
       <div>
         Copyright &copy;{" "}
         <a href="#" className="text-calblue">
@@ -17,6 +17,6 @@ export function Footer() {
         - School Management System
       </div>
       <div>v6.5</div>
-    </div>
+    </footer>
   );
 }

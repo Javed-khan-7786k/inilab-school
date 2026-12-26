@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GenericTablePage } from '../../components/common/GenericTablePage';
 import type { Column } from '../../components/common/GenericTablePage';
@@ -6,29 +6,20 @@ import type { Column } from '../../components/common/GenericTablePage';
 import type { UserItem } from '../../types';
 import { dataService } from '../../services/dataService';
 import { userApi } from '../../services/api/userApi';
-import { useApi } from '../../hooks/useApi';
-import { Spinner } from '../../components/ui/Spinner';
-import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { getPhotoUrl, handleImageError } from '../../Utils/image';
 import { authService } from '../../services/authService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export const UserPage: React.FC = () => {
+const UserPageBase: React.FC<WithPageLoaderInjectedProps<UserItem[]>> = ({
+  pageData: users,
+  refetchPage,
+}) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const isAdmin = authService.getUserRole() === 'Admin';
-
-  const { data: users, loading, error, execute: fetchUsers } = useApi<UserItem[], []>(
-    () => dataService.getUsers(),
-    true,
-    []
-  );
-
-  useEffect(() => {
-    fetchUsers();
-  }, [fetchUsers]);
 
   const showToast = (message: string, type: 'success' | 'error') => {
     setToast({ message, type });
@@ -40,7 +31,7 @@ export const UserPage: React.FC = () => {
     try {
       await userApi.delete(item.id);
       showToast(t('Record deleted successfully'), 'success');
-      fetchUsers();
+      void refetchPage?.();
     } catch (err: any) {
       showToast(err.message || t('Error deleting record'), 'error');
     }
@@ -124,22 +115,6 @@ export const UserPage: React.FC = () => {
     );
   };
 
-  if (loading && (!users || users.length === 0)) {
-    return (
-      <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-        <Spinner size="lg" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <ErrorMessage message={error} onRetry={fetchUsers} />
-      </div>
-    );
-  }
-
   return (
     <>
       <GenericTablePage<UserItem>
@@ -150,7 +125,9 @@ export const UserPage: React.FC = () => {
         filterFn={filterFn}
         showClassFilter={false}
         importEntity="users"
-        onImportSuccess={fetchUsers}
+        onImportSuccess={() => {
+          void refetchPage?.();
+        }}
       />
 
       {toast && (
@@ -166,3 +143,17 @@ export const UserPage: React.FC = () => {
     </>
   );
 };
+
+export const UserPage = withPageLoader<
+  WithPageLoaderInjectedProps<UserItem[]>,
+  UserItem[]
+>(UserPageBase, {
+  skeleton: 'table',
+  titleKey: 'User',
+  iconName: 'fa-user',
+  hasAvatar: true,
+  columns: 7,
+  fetchData: () => dataService.getUsers(),
+  errorFallback: 'Failed to load users',
+  displayName: 'UserPage',
+});

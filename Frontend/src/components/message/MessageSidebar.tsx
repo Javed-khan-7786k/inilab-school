@@ -21,7 +21,7 @@ export const MessageSidebar: React.FC<MessageSidebarProps> = ({
   const { t } = useLanguage();
 
   return (
-    <div className="lg:w-64 flex-shrink-0 select-none">
+    <div className="w-full lg:w-64 flex-shrink-0 select-none">
       {/* Compose Action Button */}
       <button
         type="button"
@@ -36,20 +36,20 @@ export const MessageSidebar: React.FC<MessageSidebarProps> = ({
         <div className="bg-sidebar text-white px-4 py-3 font-semibold text-[14px]">
           {t("Folders")}
         </div>
-        <nav className="p-2 space-y-1">
+        <nav className="p-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1">
           {folders.map((folder) => (
             <button
               key={folder.name}
               type="button"
               onClick={() => onFolderClick(folder.name)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded text-sm transition-colors border-0 cursor-pointer text-left ${
+              className={`w-full flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-2 sm:py-2.5 rounded text-xs sm:text-sm transition-colors border-0 cursor-pointer text-left ${
                 folder.active
                   ? 'bg-gray-100 text-dark font-semibold'
                   : 'bg-transparent text-[#676a6c] hover:bg-[#f8f9fa] hover:text-dark'
               }`}
             >
               <svg
-                className="w-4 h-4"
+                className="w-4 h-4 shrink-0"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -61,7 +61,7 @@ export const MessageSidebar: React.FC<MessageSidebarProps> = ({
                   d={folder.icon}
                 />
               </svg>
-              {t(folder.name)}
+              <span className="truncate">{t(folder.name)}</span>
             </button>
           ))}
         </nav>

@@ -24,7 +24,9 @@ import {
   exportPdfWithImages
 } from "../../Utils/exportService";
 
-export const EnquiryListPage: React.FC = () => {
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
+
+const EnquiryListPageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const detailModal = useModal<Enquiry>();
@@ -415,9 +417,7 @@ export const EnquiryListPage: React.FC = () => {
 
           {/* Toolbar and Data Grid Panel */}
           {loading && enquiries.length === 0 ? (
-            <div className="py-12 flex justify-center">
-              <Spinner size="lg" />
-            </div>
+            PageSkeletonInline ? <PageSkeletonInline rows={8} columns={7} hasAvatar={true} /> : null
           ) : (
             <div className="border border-[#e7eaec] rounded-[3px] overflow-hidden">
 
@@ -863,7 +863,7 @@ export const EnquiryListPage: React.FC = () => {
             </div>
 
             {/* Modal footer action buttons */}
-            <div className="mt-6 pt-4 border-t border-[#f0f0f0] flex justify-between items-center">
+            <div className="mt-6 pt-4 border-t border-[#f0f0f0] flex flex-wrap justify-between items-center gap-2">
               {detailModal.activeItem.status !== "Admission Confirmed" ? (
                 <Button
                   variant="success"
@@ -906,3 +906,12 @@ export const EnquiryListPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const EnquiryListPage = withPageLoader(EnquiryListPageBase, {
+  skeleton: "table",
+  titleKey: "Current Enquiries",
+  iconName: "fa-list",
+  hasAvatar: true,
+  columns: 7,
+  displayName: "EnquiryListPage",
+});

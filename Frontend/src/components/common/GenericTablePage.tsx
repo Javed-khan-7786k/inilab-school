@@ -315,11 +315,11 @@ export function GenericTablePage<T extends { id: string | number }>({
             </div>
 
             {showClassFilter && (
-              <div>
+              <div className="w-full sm:w-auto">
                 <select
                   value={selectedClass}
                   onChange={(e) => setSelectedClass(e.target.value)}
-                  className="border border-[#1ab394] rounded px-3 py-1.5 text-dark bg-white focus:outline-none focus:ring-1 focus:ring-[#1ab394] text-[13px] min-w-[170px] shadow-sm cursor-pointer"
+                  className="border border-[#1ab394] rounded px-3 py-1.5 text-dark bg-white focus:outline-none focus:ring-1 focus:ring-[#1ab394] text-[13px] w-full sm:w-auto sm:min-w-[170px] shadow-sm cursor-pointer"
                 >
                   <option value="">{t("Select Class")}</option>
                   {availableClasses.map((clsName) => (
@@ -397,13 +397,13 @@ export function GenericTablePage<T extends { id: string | number }>({
               </div>
 
               {/* Search Box on the Right */}
-              <div className="flex items-center space-x-2">
-                <label className="text-[13px] text-gray-600 font-medium">{t("Search")}:</label>
+              <div className="flex items-center space-x-2 w-full sm:w-auto">
+                <label className="text-[13px] text-gray-600 font-medium shrink-0">{t("Search")}:</label>
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="border border-[#ccc] rounded px-2 py-0.5 text-[12px] text-dark focus:outline-none focus:border-[#1ab394] bg-white shadow-inner w-[130px] sm:w-[160px]"
+                  className="border border-[#ccc] rounded px-2 py-1 sm:py-0.5 text-[12px] text-dark focus:outline-none focus:border-[#1ab394] bg-white shadow-inner flex-1 sm:flex-none sm:w-[160px] min-w-0"
                 />
               </div>
 

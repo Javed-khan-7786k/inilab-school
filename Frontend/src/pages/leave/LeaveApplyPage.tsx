@@ -12,8 +12,8 @@ import { useSearchAndFilter } from '../../hooks/useSearchAndFilter';
 import { useModal } from '../../hooks/useModal';
 import { dataService } from '../../services/dataService';
 import type { LeaveApplication } from '../../types';
-import { Spinner } from '../../components/ui/Spinner';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 import {
   type ExportColumn,
   handleCopyToClipboard,
@@ -22,7 +22,7 @@ import {
   exportPdfWithImages,
 } from '../../Utils/exportService';
 
-export const LeaveApplyPage: React.FC = () => {
+const LeaveApplyPageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const { t } = useLanguage();
   const applyModal = useModal();
   const [leaves, setLeaves] = useState<LeaveApplication[]>([]);
@@ -148,7 +148,7 @@ export const LeaveApplyPage: React.FC = () => {
           </div>
 
           {loading && leaves.length === 0 ? (
-            <Spinner size="lg" />
+            PageSkeletonInline ? <PageSkeletonInline /> : null
           ) : (
             <div className="border border-[#e7eaec] rounded-[3px] overflow-hidden">
             {/* Toolbar row */}
@@ -324,3 +324,12 @@ export const LeaveApplyPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const LeaveApplyPage = withPageLoader(LeaveApplyPageBase, {
+  skeleton: 'table',
+  titleKey: 'Leave Apply',
+  iconName: 'fa-paper-plane',
+  hasAvatar: false,
+  columns: 6,
+  displayName: 'LeaveApplyPage',
+});

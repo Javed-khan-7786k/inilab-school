@@ -1,33 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GenericTablePage } from '../../components/common/GenericTablePage';
 import type { Column } from '../../components/common/GenericTablePage';
 import type { RoutineItem } from '../../types';
 import { dataService } from '../../services/dataService';
-import { useApi } from '../../hooks/useApi';
-import { Spinner } from '../../components/ui/Spinner';
-import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { authService } from '../../services/authService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export function AcademicRoutinePage() {
+function AcademicRoutinePageBase({
+  pageData: routines,
+  refetchPage,
+}: WithPageLoaderInjectedProps<RoutineItem[]>) {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   const userRole = authService.getUserRole();
   const isAuthorized = userRole === 'Admin' || userRole === 'Principal';
-
-  const { data: routines, loading, error, execute: fetchRoutines } = useApi<RoutineItem[], []>(
-    () => dataService.getRoutines(),
-    true,
-    []
-  );
-
-  useEffect(() => {
-    fetchRoutines();
-  }, [fetchRoutines]);
 
   const showToast = (message: string, type: 'success' | 'error') => {
     setToast({ message, type });
@@ -39,7 +30,7 @@ export function AcademicRoutinePage() {
     try {
       await dataService.deleteRoutine(item.id);
       showToast(t('Routine deleted successfully'), 'success');
-      fetchRoutines();
+      void refetchPage?.();
     } catch (err: any) {
       showToast(err.message || t('Error deleting routine'), 'error');
     }
@@ -107,22 +98,6 @@ export function AcademicRoutinePage() {
     return matchesSearch && matchesClass;
   };
 
-  if (loading && (!routines || routines.length === 0)) {
-    return (
-      <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-        <Spinner size="lg" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <ErrorMessage message={error} onRetry={fetchRoutines} />
-      </div>
-    );
-  }
-
   return (
     <>
       <GenericTablePage<RoutineItem>
@@ -148,3 +123,17 @@ export function AcademicRoutinePage() {
     </>
   );
 }
+
+export const AcademicRoutinePage = withPageLoader<
+  WithPageLoaderInjectedProps<RoutineItem[]>,
+  RoutineItem[]
+>(AcademicRoutinePageBase, {
+  skeleton: 'table',
+  titleKey: 'Routine',
+  iconName: 'fa-calendar',
+  hasAvatar: false,
+  columns: 8,
+  fetchData: () => dataService.getRoutines(),
+  errorFallback: 'Failed to load routines',
+  displayName: 'AcademicRoutinePage',
+});

@@ -1,38 +1,23 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { GenericTablePage } from "../../components/common/GenericTablePage";
 import type { Column } from "../../components/common/GenericTablePage";
 import type { MarkDistributionItem } from "../../types";
 import { dataService } from "../../services/dataService";
-import { useApi } from "../../hooks/useApi";
-import { Spinner } from "../../components/ui/Spinner";
-import { ErrorMessage } from "../../components/ui/ErrorMessage";
 import { Icon } from "../../components/ui/Icon";
 import { useLanguage } from "../../context/LanguageContext";
 import { authService } from "../../services/authService";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 
-export function MarkMarkDistributionPage() {
+const MarkMarkDistributionPageBase: React.FC<
+  WithPageLoaderInjectedProps<MarkDistributionItem[]>
+> = ({ pageData: markDistributions, refetchPage }) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
 
   const userRole = authService.getUserRole();
   const isAuthorized = userRole === "Admin" || userRole === "Principal";
-
-  const {
-    data: markDistributions,
-    loading,
-    error,
-    execute: fetchMarkDistributions,
-  } = useApi<MarkDistributionItem[], []>(
-    () => dataService.getMarkDistributions(),
-    true,
-    []
-  );
-
-  useEffect(() => {
-    fetchMarkDistributions();
-  }, [fetchMarkDistributions]);
 
   const showToast = (message: string, type: "success" | "error") => {
     setToast({ message, type });
@@ -44,7 +29,7 @@ export function MarkMarkDistributionPage() {
     try {
       await dataService.deleteMarkDistribution(item.id);
       showToast(t("Mark distribution deleted successfully"), "success");
-      fetchMarkDistributions();
+      void refetchPage?.();
     } catch (err: any) {
       showToast(err.message || t("Error deleting mark distribution"), "error");
     }
@@ -95,22 +80,6 @@ export function MarkMarkDistributionPage() {
     );
   };
 
-  if (loading && (!markDistributions || markDistributions.length === 0)) {
-    return (
-      <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-        <Spinner size="lg" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <ErrorMessage message={error} onRetry={fetchMarkDistributions} />
-      </div>
-    );
-  }
-
   return (
     <>
       <GenericTablePage<MarkDistributionItem>
@@ -139,4 +108,18 @@ export function MarkMarkDistributionPage() {
       )}
     </>
   );
-}
+};
+
+export const MarkMarkDistributionPage = withPageLoader<
+  WithPageLoaderInjectedProps<MarkDistributionItem[]>,
+  MarkDistributionItem[]
+>(MarkMarkDistributionPageBase, {
+  skeleton: "table",
+  titleKey: "Mark Distribution",
+  iconName: "fa-sliders",
+  hasAvatar: false,
+  columns: 4,
+  fetchData: () => dataService.getMarkDistributions(),
+  errorFallback: "Failed to load mark distributions",
+  displayName: "MarkMarkDistributionPage",
+});

@@ -1,6 +1,14 @@
-import React from "react";
 import { AccountInvoicePage } from "./AccountInvoicePage";
+import { withPageLoader } from "../../hoc";
 
-export function AccountPaymentHistoryPage() {
+function AccountPaymentHistoryPageBase() {
   return <AccountInvoicePage />;
 }
+
+export const AccountPaymentHistoryPage = withPageLoader(AccountPaymentHistoryPageBase, {
+  skeleton: "table",
+  titleKey: "Payment History",
+  iconName: "fa-history",
+  minLoadingMs: 0,
+  displayName: "AccountPaymentHistoryPage",
+});

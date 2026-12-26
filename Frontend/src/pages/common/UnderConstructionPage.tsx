@@ -5,13 +5,14 @@ import { useLanguage } from '../../context/LanguageContext';
 import { PageHeaderBar } from '../../components/common/PageHeaderBar';
 import { Icon } from '../../components/ui/Icon';
 import { Button } from '../../components/ui/Button';
+import { withPageLoader } from '../../hoc';
 
 interface UnderConstructionPageProps {
   title?: string;
   iconName?: string;
 }
 
-export const UnderConstructionPage: React.FC<UnderConstructionPageProps> = ({
+const UnderConstructionPageBase: React.FC<UnderConstructionPageProps> = ({
   title,
   iconName = 'fa-wrench',
 }) => {
@@ -109,3 +110,12 @@ export const UnderConstructionPage: React.FC<UnderConstructionPageProps> = ({
     </DashboardLayout>
   );
 };
+
+export const UnderConstructionPage = withPageLoader<UnderConstructionPageProps>(
+  UnderConstructionPageBase,
+  {
+    skeleton: 'module',
+    iconName: 'fa-wrench',
+    displayName: 'UnderConstructionPage',
+  }
+);

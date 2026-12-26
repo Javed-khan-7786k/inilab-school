@@ -9,8 +9,11 @@ import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { Spinner } from '../../components/ui/Spinner';
 import { dataService } from '../../services/dataService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export const AddMailSMSPage: React.FC = () => {
+const AddMailSMSPageBase: React.FC<WithPageLoaderInjectedProps> = ({
+  PageSkeletonInline,
+}) => {
   const { id } = useParams<{ id: string }>();
   const isEditMode = !!id;
   const { t } = useLanguage();
@@ -112,8 +115,13 @@ export const AddMailSMSPage: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-          <Spinner size="lg" />
+        <PageHeaderBar
+          titleKey={isEditMode ? 'Edit Mail / SMS' : 'Add a mail / sms'}
+          iconName="fa-paper-plane"
+          breadcrumbLabel={isEditMode ? 'Edit Mail / SMS' : 'Add a mail / sms'}
+        />
+        <div className="p-[20px] bg-bodyBg">
+          {PageSkeletonInline ? <PageSkeletonInline /> : null}
         </div>
       </DashboardLayout>
     );
@@ -263,3 +271,10 @@ export const AddMailSMSPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const AddMailSMSPage = withPageLoader(AddMailSMSPageBase, {
+  skeleton: 'form',
+  titleKey: 'Mail / SMS',
+  iconName: 'fa-paper-plane',
+  displayName: 'AddMailSMSPage',
+});

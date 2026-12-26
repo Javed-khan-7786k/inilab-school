@@ -1,9 +1,17 @@
 import React from "react";
 import { AccountInvoicePage } from "../accounts/AccountInvoicePage";
+import { withPageLoader } from "../../hoc";
 
-const FeeReceiptsPage: React.FC = () => {
+const FeeReceiptsPageBase: React.FC = () => {
   return <AccountInvoicePage />;
 };
 
-export default FeeReceiptsPage;
+const FeeReceiptsPage = withPageLoader(FeeReceiptsPageBase, {
+  skeleton: "table",
+  titleKey: "Fee Receipts",
+  iconName: "fa-file-text",
+  minLoadingMs: 0,
+  displayName: "FeeReceiptsPage",
+});
 
+export default FeeReceiptsPage;

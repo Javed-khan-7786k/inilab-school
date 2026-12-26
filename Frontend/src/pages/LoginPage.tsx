@@ -4,6 +4,7 @@ import * as Yup from 'yup';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { authService } from '../services/authService';
+import { withPageLoader } from '../hoc';
 
 interface LoginFormValues {
   username: string;
@@ -33,7 +34,7 @@ const validationSchema = Yup.object({
   remember: Yup.boolean(),
 });
 
-export const LoginPage = () => {
+const LoginPageBase = () => {
   const navigate = useNavigate();
   const [loginError, setLoginError] = useState('');
 
@@ -185,3 +186,9 @@ export const LoginPage = () => {
     </div>
   );
 };
+
+export const LoginPage = withPageLoader(LoginPageBase, {
+  skeleton: 'auth',
+  withLayout: false,
+  displayName: 'LoginPage',
+});

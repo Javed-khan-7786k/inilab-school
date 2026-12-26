@@ -11,8 +11,8 @@ import { useSearchAndFilter } from '../../hooks/useSearchAndFilter';
 import { useModal } from '../../hooks/useModal';
 import { dataService } from '../../services/dataService';
 import type { OvertimeItem } from '../../types';
-import { Spinner } from '../../components/ui/Spinner';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 import {
   type ExportColumn,
   handleCopyToClipboard,
@@ -22,7 +22,7 @@ import {
 } from '../../Utils/exportService';
 import { exportPdf } from '../../Utils/exportPdfwithoutImage';
 
-export function PayrollOvertimePage() {
+function PayrollOvertimePageBase({ PageSkeletonInline }: WithPageLoaderInjectedProps) {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const viewModal = useModal<OvertimeItem>();
@@ -145,9 +145,7 @@ export function PayrollOvertimePage() {
           )}
 
           {loading && items.length === 0 ? (
-            <div className="py-8 flex justify-center">
-              <Spinner size="lg" />
-            </div>
+            PageSkeletonInline ? <PageSkeletonInline /> : null
           ) : (
             <div className="border border-[#e7eaec] rounded-[3px] overflow-hidden">
               {/* Top Action Toolbar */}
@@ -325,7 +323,7 @@ export function PayrollOvertimePage() {
               </div>
             </div>
 
-            <div className="bg-[#e8f8f5] p-3 rounded border border-[#a3e4d7] flex justify-between items-center">
+            <div className="bg-[#e8f8f5] p-3 rounded border border-[#a3e4d7] flex flex-wrap justify-between items-center gap-2">
               <span className="text-xs font-bold text-[#1ab394] uppercase">{t('Total Amount')}</span>
               <span className="text-lg font-extrabold text-[#1ab394]">{viewModal.activeItem.totalAmount}</span>
             </div>
@@ -341,3 +339,12 @@ export function PayrollOvertimePage() {
     </DashboardLayout>
   );
 }
+
+export const PayrollOvertimePage = withPageLoader(PayrollOvertimePageBase, {
+  skeleton: 'table',
+  titleKey: 'Overtime',
+  iconName: 'fa-clock-o',
+  hasAvatar: false,
+  columns: 5,
+  displayName: 'PayrollOvertimePage',
+});

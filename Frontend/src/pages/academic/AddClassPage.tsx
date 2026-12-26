@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { useLanguage } from "../../context/LanguageContext";
@@ -10,8 +10,9 @@ import { Icon } from "../../components/ui/Icon";
 import { Spinner } from "../../components/ui/Spinner";
 import { dataService } from "../../services/dataService";
 import type { Teacher } from "../../types";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 
-export const AddClassPage: React.FC = () => {
+const AddClassPageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const { id } = useParams<{ id: string }>();
   const isEditMode = !!id;
   const { t } = useLanguage();
@@ -115,8 +116,12 @@ export const AddClassPage: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-          <Spinner size="lg" />
+        <PageHeaderBar
+          titleKey={isEditMode ? "Edit Class" : "Add Class"}
+          iconName="fa-building"
+        />
+        <div className="p-[20px] bg-bodyBg">
+          {PageSkeletonInline ? <PageSkeletonInline /> : null}
         </div>
       </DashboardLayout>
     );
@@ -286,3 +291,10 @@ export const AddClassPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const AddClassPage = withPageLoader(AddClassPageBase, {
+  skeleton: "form",
+  titleKey: "Class",
+  iconName: "fa-building",
+  displayName: "AddClassPage",
+});

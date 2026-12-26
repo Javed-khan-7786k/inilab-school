@@ -4,11 +4,11 @@ import { PageHeaderBar } from "../../components/common/PageHeaderBar";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { Icon } from "../../components/ui/Icon";
-import { Spinner } from "../../components/ui/Spinner";
 import { useLanguage } from "../../context/LanguageContext";
 import { rolePermissionApi, type PermissionModule } from "../../services/api/rolePermissionApi";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 
-export function UsersPermissionPage() {
+function UsersPermissionPageBase({ PageSkeletonInline }: WithPageLoaderInjectedProps) {
   const { t } = useLanguage();
   const [selectedRole, setSelectedRole] = useState<string>("Teacher");
   const [roles, setRoles] = useState<string[]>([
@@ -226,9 +226,9 @@ export function UsersPermissionPage() {
           </div>
 
           {loading ? (
-            <div className="py-12 flex justify-center items-center">
-              <Spinner size="lg" />
-            </div>
+            PageSkeletonInline ? (
+              <PageSkeletonInline variant="table" rows={6} columns={6} hasAvatar={false} />
+            ) : null
           ) : (
             <div className="overflow-x-auto border border-[#e7eaec] rounded">
               <table className="w-full text-left text-xs">
@@ -316,3 +316,10 @@ export function UsersPermissionPage() {
     </DashboardLayout>
   );
 }
+
+export const UsersPermissionPage = withPageLoader(UsersPermissionPageBase, {
+  skeleton: "settings",
+  titleKey: "Users and Permission",
+  iconName: "fa-users",
+  displayName: "UsersPermissionPage",
+});

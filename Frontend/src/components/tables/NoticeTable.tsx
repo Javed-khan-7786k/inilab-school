@@ -52,47 +52,49 @@ export function NoticeTable({ notices: initialNotices, limit = 5 }: NoticeTableP
 
   return (
     <PanelCard title={t("Notice")}>
-      <table className="w-full border-collapse">
-        <tbody>
-          {notices.map((notice, index) => {
-            const isLast = index === notices.length - 1;
-            notice.id=index+1
-            const borderClass = isLast ? "" : " border-b-2 border-[#f5f6fa]";
+      <div className="overflow-x-auto w-full">
+        <table className="w-full min-w-[420px] border-collapse">
+          <tbody>
+            {notices.map((notice, index) => {
+              const isLast = index === notices.length - 1;
+              notice.id=index+1
+              const borderClass = isLast ? "" : " border-b-2 border-[#f5f6fa]";
 
-            return (
-              <tr key={notice.id} className="even:bg-noticestripe">
-                <td
-                  className={`w-[30px] px-[15px] py-[10px] align-middle text-[12px] text-muted${borderClass}`}
-                >
-                  {index + 1}
-                </td>
-                <td
-                  className={`w-[200px] px-[15px] py-[10px] align-middle text-[12px] font-thin text-dark${borderClass}`}
-                >
-                  {t(notice.title)}
-                </td>
-                <td
-                  className={`px-[15px] py-[10px] align-middle text-[12px] text-muted${borderClass}`}
-                >
-                  {t(notice.description || notice.notice || "")}
-                </td>
-                <td
-                  className={`w-[40px] px-[15px] py-[10px] text-right align-middle${borderClass}`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSelectedNotice(notice)}
-                    className="inline-block rounded-[3px] bg-action px-[8px] py-[5px] text-[13px] text-white hover:opacity-90 transition-opacity border-0 cursor-pointer"
-                    title={t("View Notice")}
+              return (
+                <tr key={notice.id} className="even:bg-noticestripe">
+                  <td
+                    className={`w-[30px] px-3 sm:px-[15px] py-[10px] align-middle text-[12px] text-muted${borderClass}`}
                   >
-                    <Icon name="fa-check-square-o" />
-                  </button>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                    {index + 1}
+                  </td>
+                  <td
+                    className={`min-w-[130px] sm:w-[200px] px-3 sm:px-[15px] py-[10px] align-middle text-[12px] font-thin text-dark${borderClass}`}
+                  >
+                    {t(notice.title)}
+                  </td>
+                  <td
+                    className={`px-3 sm:px-[15px] py-[10px] align-middle text-[12px] text-muted${borderClass}`}
+                  >
+                    {t(notice.description || notice.notice || "")}
+                  </td>
+                  <td
+                    className={`w-[40px] px-3 sm:px-[15px] py-[10px] text-right align-middle${borderClass}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSelectedNotice(notice)}
+                      className="inline-block rounded-[3px] bg-action px-[8px] py-[5px] text-[13px] text-white hover:opacity-90 transition-opacity border-0 cursor-pointer"
+                      title={t("View Notice")}
+                    >
+                      <Icon name="fa-check-square-o" />
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
       {/* Notice Details Modal */}
       <Modal
@@ -102,8 +104,8 @@ export function NoticeTable({ notices: initialNotices, limit = 5 }: NoticeTableP
         maxWidthClass="max-w-lg"
       >
         {selectedNotice && (
-          <div className="p-6 space-y-4 select-none">
-            <div className="flex justify-between items-center text-[12px] text-muted border-b border-[#f0f0f0] pb-2">
+          <div className="p-4 sm:p-6 space-y-4 select-none">
+            <div className="flex flex-wrap justify-between items-center gap-2 text-[12px] text-muted border-b border-[#f0f0f0] pb-2">
               <span>{t("Notice Date")}: {selectedNotice.date || "N/A"}</span>
               <span>ID: #{selectedNotice.id}</span>
             </div>
@@ -111,7 +113,7 @@ export function NoticeTable({ notices: initialNotices, limit = 5 }: NoticeTableP
               {selectedNotice.notice || selectedNotice.description}
             </p>
             <div className="pt-2 flex justify-end">
-              <Button className="inline-block rounded-[3px] bg-[#e84393] px-[8px] py-[5px] text-[13px] text-[#e84385] hover:opacity-90 transition-opacity border-0 cursor-pointer" onClick={() => setSelectedNotice(null)}>
+              <Button className="inline-block rounded-[3px] bg-[#e84393] px-4 py-1.5 text-[13px] text-white hover:opacity-90 transition-opacity border-0 cursor-pointer" onClick={() => setSelectedNotice(null)}>
                 {t("Close")}
               </Button>
             </div>

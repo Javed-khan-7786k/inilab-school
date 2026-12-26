@@ -202,11 +202,11 @@ Thank you for your payment!`;
       title={`Official Fee Receipt - ${receipt.receiptNo}`}
       maxWidthClass="max-w-4xl"
     >
-      <div className="p-6 bg-gray-50 max-h-[85vh] overflow-y-auto">
+      <div className="p-3 sm:p-6 bg-gray-50">
         {/* Printable Area */}
         <div
           id="school-fee-receipt-print"
-          className="bg-white p-8 rounded-lg shadow-sm border border-gray-200 w-full mx-auto print:p-0 print:border-0 print:shadow-none"
+          className="bg-white p-4 sm:p-8 rounded-lg shadow-sm border border-gray-200 w-full mx-auto print:p-0 print:border-0 print:shadow-none"
         >
           <style>{`
             @media print {
@@ -303,8 +303,8 @@ Thank you for your payment!`;
           </div>
 
           {/* Items Table */}
-          <div className="border border-gray-200 rounded overflow-hidden mb-4">
-            <table className="w-full text-left text-xs border-collapse">
+          <div className="border border-gray-200 rounded overflow-x-auto mb-4">
+            <table className="w-full min-w-[460px] text-left text-xs border-collapse">
               <thead className="bg-gray-100 border-b border-gray-200 text-gray-700 font-semibold">
                 <tr>
                   <th className="p-2.5 text-center w-10">#</th>
@@ -377,7 +377,7 @@ Thank you for your payment!`;
           </div>
 
           {/* Signature Footer */}
-          <div className="pt-6 border-t border-gray-200 flex justify-between items-end text-xs text-gray-500">
+          <div className="pt-6 border-t border-gray-200 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 text-xs text-gray-500">
             <div>
               <p className="m-0">Cashier: <strong className="text-gray-700">{receipt.collectedBy || "Admin"}</strong></p>
               <p className="m-0 text-[10px] text-gray-400">Printed on {new Date().toLocaleString("en-IN")}</p>

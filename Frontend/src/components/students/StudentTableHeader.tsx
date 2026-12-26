@@ -7,11 +7,11 @@ export const StudentTableHeader: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <header className="bg-sidebar text-white py-3 px-6 rounded-t-[4px] shadow-sm select-none">
-      <div className="flex justify-between items-center">
-        <div className="flex items-center space-x-2">
+    <header className="bg-sidebar text-white py-3 px-4 sm:px-6 rounded-t-[4px] shadow-sm select-none">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+        <div className="flex items-center space-x-2 min-w-0">
           <svg
-            className="w-5 h-5 text-teal"
+            className="w-5 h-5 text-teal shrink-0"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -23,9 +23,9 @@ export const StudentTableHeader: React.FC = () => {
               d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
             />
           </svg>
-          <h1 className="text-lg font-semibold">{t("Student")}</h1>
+          <h1 className="text-base sm:text-lg font-semibold">{t("Student")}</h1>
         </div>
-        <nav className="flex items-center space-x-2 text-sm text-sidebartext">
+        <nav className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm text-sidebartext">
           <button 
             type="button"
             onClick={() => navigate("/dashboard")}

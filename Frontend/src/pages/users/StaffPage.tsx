@@ -1,32 +1,23 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GenericTablePage } from '../../components/common/GenericTablePage';
 import type { Column } from '../../components/common/GenericTablePage';
 import type { StaffListItem } from '../../types';
 import { dataService } from '../../services/dataService';
-import { useApi } from '../../hooks/useApi';
-import { Spinner } from '../../components/ui/Spinner';
-import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { getPhotoUrl, handleImageError } from '../../Utils/image';
 import { authService } from '../../services/authService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export const StaffPage: React.FC = () => {
+const StaffPageBase: React.FC<WithPageLoaderInjectedProps<StaffListItem[]>> = ({
+  pageData: staffMembers,
+  refetchPage,
+}) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const isAdmin = authService.getUserRole() === 'Admin';
-
-  const { data: staffMembers, loading, error, execute: fetchStaff } = useApi<StaffListItem[], []>(
-    () => dataService.getStaffMembers(),
-    true,
-    []
-  );
-
-  useEffect(() => {
-    fetchStaff();
-  }, [fetchStaff]);
 
   const showToast = (message: string, type: 'success' | 'error') => {
     setToast({ message, type });
@@ -38,7 +29,7 @@ export const StaffPage: React.FC = () => {
     try {
       await dataService.deleteStaffMember(item.rawId, item.type);
       showToast(t('Record deleted successfully'), 'success');
-      fetchStaff();
+      void refetchPage?.();
     } catch (err: any) {
       showToast(err.message || t('Error deleting record'), 'error');
     }
@@ -142,22 +133,6 @@ export const StaffPage: React.FC = () => {
     );
   };
 
-  if (loading && (!staffMembers || staffMembers.length === 0)) {
-    return (
-      <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-        <Spinner size="lg" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <ErrorMessage message={error} onRetry={fetchStaff} />
-      </div>
-    );
-  }
-
   return (
     <>
       <GenericTablePage<StaffListItem>
@@ -168,7 +143,9 @@ export const StaffPage: React.FC = () => {
         filterFn={filterFn}
         showClassFilter={false}
         importEntity="teachers"
-        onImportSuccess={fetchStaff}
+        onImportSuccess={() => {
+          void refetchPage?.();
+        }}
         onAddClick={() => navigate('/dashboard/teacher/add')}
       />
 
@@ -185,3 +162,17 @@ export const StaffPage: React.FC = () => {
     </>
   );
 };
+
+export const StaffPage = withPageLoader<
+  WithPageLoaderInjectedProps<StaffListItem[]>,
+  StaffListItem[]
+>(StaffPageBase, {
+  skeleton: 'table',
+  titleKey: 'Staff',
+  iconName: 'fa-users',
+  hasAvatar: true,
+  columns: 7,
+  fetchData: () => dataService.getStaffMembers(),
+  errorFallback: 'Failed to load staff members',
+  displayName: 'StaffPage',
+});

@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GenericTablePage } from '../../components/common/GenericTablePage';
 import type { Column } from '../../components/common/GenericTablePage';
@@ -6,30 +6,20 @@ import type { Column } from '../../components/common/GenericTablePage';
 import type { Teacher } from '../../types';
 import { dataService } from '../../services/dataService';
 import { teacherApi } from '../../services/api/teacherApi';
-import { useApi } from '../../hooks/useApi';
-import { Spinner } from '../../components/ui/Spinner';
-import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { getPhotoUrl, handleImageError } from '../../Utils/image';
 import { authService } from '../../services/authService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export const TeacherPage: React.FC = () => {
+const TeacherPageBase: React.FC<WithPageLoaderInjectedProps<Teacher[]>> = ({
+  pageData: teachers,
+  refetchPage,
+}) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const isAdmin = authService.getUserRole() === 'Admin';
-
-  const { data: teachers, loading, error, execute: fetchTeachers } = useApi<Teacher[], []>(
-    () => dataService.getTeachers(),
-    true,
-    []
-  );
-
-  useEffect(() => {
-    fetchTeachers();
-  }, [fetchTeachers]);
-  
 
   const showToast = (message: string, type: 'success' | 'error') => {
     setToast({ message, type });
@@ -41,7 +31,7 @@ export const TeacherPage: React.FC = () => {
     try {
       await teacherApi.delete(item.id);
       showToast(t('Record deleted successfully'), 'success');
-      fetchTeachers();
+      void refetchPage?.();
     } catch (err: any) {
       showToast(err.message || t('Error deleting record'), 'error');
     }
@@ -125,22 +115,6 @@ export const TeacherPage: React.FC = () => {
     );
   };
 
-  if (loading && (!teachers || teachers.length === 0)) {
-    return (
-      <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-        <Spinner size="lg" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <ErrorMessage message={error} onRetry={fetchTeachers} />
-      </div>
-    );
-  }
-
   return (
     <>
       <GenericTablePage<Teacher>
@@ -151,7 +125,9 @@ export const TeacherPage: React.FC = () => {
         filterFn={filterFn}
         showClassFilter={false}
         importEntity="teachers"
-        onImportSuccess={fetchTeachers}
+        onImportSuccess={() => {
+          void refetchPage?.();
+        }}
         onAddClick={() => navigate('/dashboard/teacher/add')}
       />
 
@@ -168,3 +144,17 @@ export const TeacherPage: React.FC = () => {
     </>
   );
 };
+
+export const TeacherPage = withPageLoader<
+  WithPageLoaderInjectedProps<Teacher[]>,
+  Teacher[]
+>(TeacherPageBase, {
+  skeleton: 'table',
+  titleKey: 'Teacher',
+  iconName: 'fa-user',
+  hasAvatar: true,
+  columns: 7,
+  fetchData: () => dataService.getTeachers(),
+  errorFallback: 'Failed to load teachers',
+  displayName: 'TeacherPage',
+});

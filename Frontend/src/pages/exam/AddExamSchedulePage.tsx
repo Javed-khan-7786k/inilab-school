@@ -12,8 +12,9 @@ import { Icon } from "../../components/ui/Icon";
 import { Spinner } from "../../components/ui/Spinner";
 import { dataService } from "../../services/dataService";
 import type { ClassItem, SectionItem, SubjectItem, ExamItem } from "../../types";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 
-export const AddExamSchedulePage: React.FC = () => {
+const AddExamSchedulePageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const { id } = useParams<{ id: string }>();
   const isEditMode = !!id;
   const { t } = useLanguage();
@@ -119,8 +120,12 @@ export const AddExamSchedulePage: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-          <Spinner size="lg" />
+        <PageHeaderBar
+          titleKey={isEditMode ? "Edit Exam Schedule" : "Add Exam Schedule"}
+          iconName="fa-calendar"
+        />
+        <div className="p-[20px] bg-bodyBg">
+          {PageSkeletonInline ? <PageSkeletonInline /> : null}
         </div>
       </DashboardLayout>
     );
@@ -376,3 +381,10 @@ export const AddExamSchedulePage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const AddExamSchedulePage = withPageLoader(AddExamSchedulePageBase, {
+  skeleton: "form",
+  titleKey: "Exam Schedule",
+  iconName: "fa-calendar",
+  displayName: "AddExamSchedulePage",
+});

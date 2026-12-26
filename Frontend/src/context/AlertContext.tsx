@@ -160,8 +160,8 @@ export const AlertProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       {/* CUSTOM ALERT MODAL POPUP */}
       {alertState && alertState.isOpen && (
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 text-center space-y-4 border border-gray-100 transform transition-all animate-scale-up">
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-2 sm:p-4 overflow-y-auto bg-slate-900/60 backdrop-blur-xs animate-fade-in">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full max-h-[90vh] supports-[height:90dvh]:max-h-[90dvh] overflow-y-auto p-4 sm:p-6 text-center space-y-4 border border-gray-100 transform transition-all animate-scale-up">
             <div className="mx-auto w-14 h-14 rounded-full flex items-center justify-center text-2xl"
               style={{
                 backgroundColor: alertState.type === "error" ? "#fee2e2" : alertState.type === "warning" ? "#fef3c7" : "#d1fae5",
@@ -191,8 +191,8 @@ export const AlertProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       {/* CUSTOM CONFIRM MODAL POPUP */}
       {confirmState && confirmState.isOpen && (
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4 border border-gray-100 transform transition-all animate-scale-up">
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-2 sm:p-4 overflow-y-auto bg-slate-900/60 backdrop-blur-xs animate-fade-in">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full max-h-[90vh] supports-[height:90dvh]:max-h-[90dvh] overflow-y-auto p-4 sm:p-6 space-y-4 border border-gray-100 transform transition-all animate-scale-up">
             <div className="flex items-start gap-3">
               <div className={`p-3 rounded-full shrink-0 ${confirmState.variant === "danger" ? "bg-red-100 text-red-600" : "bg-blue-100 text-blue-600"}`}>
                 <Icon name={confirmState.variant === "danger" ? "fa-trash" : "fa-question-circle"} className="text-xl" />
@@ -203,7 +203,7 @@ export const AlertProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               </div>
             </div>
 
-            <div className="flex justify-end gap-2.5 pt-3 border-t border-gray-100">
+            <div className="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-gray-100">
               <Button
                 variant="secondary"
                 onClick={() => handleConfirmResult(false)}

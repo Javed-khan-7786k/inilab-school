@@ -13,8 +13,9 @@ import { Spinner } from "../../components/ui/Spinner";
 import type { Enquiry, DocumentObject } from "../../types";
 import type { Student } from "../../types";
 import { getAvailableStreamsForClass } from "../../Utils/streamService";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 
-export const EnquiryFormPage: React.FC = () => {
+const EnquiryFormPageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const { id } = useParams<{ id: string }>();
   const isEditMode = !!id;
   const { t } = useLanguage();
@@ -475,8 +476,8 @@ export const EnquiryFormPage: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-          <Spinner size="lg" />
+        <div className="p-[20px] bg-bodyBg">
+          {PageSkeletonInline ? <PageSkeletonInline /> : null}
         </div>
       </DashboardLayout>
     );
@@ -1016,3 +1017,10 @@ export const EnquiryFormPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const EnquiryFormPage = withPageLoader(EnquiryFormPageBase, {
+  skeleton: "form",
+  titleKey: "Enquiry / Admission Form",
+  iconName: "fa-user-plus",
+  displayName: "EnquiryFormPage",
+});

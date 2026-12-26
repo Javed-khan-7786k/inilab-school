@@ -1,33 +1,24 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GenericTablePage } from '../../components/common/GenericTablePage';
 import type { Column } from '../../components/common/GenericTablePage';
 import type { ExamScheduleItem } from '../../types';
 import { dataService } from '../../services/dataService';
-import { useApi } from '../../hooks/useApi';
-import { Spinner } from '../../components/ui/Spinner';
-import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { authService } from '../../services/authService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export function ExamExamSchedulePage() {
+const ExamExamSchedulePageBase: React.FC<WithPageLoaderInjectedProps<ExamScheduleItem[]>> = ({
+  pageData: schedules,
+  refetchPage,
+}) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   const userRole = authService.getUserRole();
   const isAuthorized = userRole === 'Admin' || userRole === 'Principal';
-
-  const { data: schedules, loading, error, execute: fetchSchedules } = useApi<ExamScheduleItem[], []>(
-    () => dataService.getExamSchedules(),
-    true,
-    []
-  );
-
-  useEffect(() => {
-    fetchSchedules();
-  }, [fetchSchedules]);
 
   const showToast = (message: string, type: 'success' | 'error') => {
     setToast({ message, type });
@@ -39,7 +30,7 @@ export function ExamExamSchedulePage() {
     try {
       await dataService.deleteExamSchedule(item.id);
       showToast(t('Exam schedule deleted successfully'), 'success');
-      fetchSchedules();
+      void refetchPage?.();
     } catch (err: any) {
       showToast(err.message || t('Error deleting exam schedule'), 'error');
     }
@@ -105,22 +96,6 @@ export function ExamExamSchedulePage() {
     return matchesSearch && matchesClass;
   };
 
-  if (loading && (!schedules || schedules.length === 0)) {
-    return (
-      <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-        <Spinner size="lg" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <ErrorMessage message={error} onRetry={fetchSchedules} />
-      </div>
-    );
-  }
-
   return (
     <>
       <GenericTablePage<ExamScheduleItem>
@@ -145,4 +120,18 @@ export function ExamExamSchedulePage() {
       )}
     </>
   );
-}
+};
+
+export const ExamExamSchedulePage = withPageLoader<
+  WithPageLoaderInjectedProps<ExamScheduleItem[]>,
+  ExamScheduleItem[]
+>(ExamExamSchedulePageBase, {
+  skeleton: 'table',
+  titleKey: 'Exam Schedule',
+  iconName: 'fa-calendar',
+  hasAvatar: false,
+  columns: 8,
+  fetchData: () => dataService.getExamSchedules(),
+  errorFallback: 'Failed to load exam schedules',
+  displayName: 'ExamExamSchedulePage',
+});

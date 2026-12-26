@@ -1,33 +1,24 @@
-﻿import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GenericTablePage } from '../../components/common/GenericTablePage';
 import type { Column } from '../../components/common/GenericTablePage';
 import type { ClassItem } from '../../types';
 import { dataService } from '../../services/dataService';
-import { useApi } from '../../hooks/useApi';
-import { Spinner } from '../../components/ui/Spinner';
-import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { authService } from '../../services/authService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export function AcademicClassPage() {
+function AcademicClassPageBase({
+  pageData: classes,
+  refetchPage,
+}: WithPageLoaderInjectedProps<ClassItem[]>) {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   
   const userRole = authService.getUserRole();
   const isAuthorized = userRole === 'Admin' || userRole === 'Principal';
-
-  const { data: classes, loading, error, execute: fetchClasses } = useApi<ClassItem[], []>(
-    () => dataService.getClasses(),
-    true,
-    []
-  );
-
-  useEffect(() => {
-    fetchClasses();
-  }, [fetchClasses]);
 
   const showToast = (message: string, type: 'success' | 'error') => {
     setToast({ message, type });
@@ -39,7 +30,7 @@ export function AcademicClassPage() {
     try {
       await dataService.deleteClass(item.id);
       showToast(t('Class deleted successfully'), 'success');
-      fetchClasses();
+      void refetchPage?.();
     } catch (err: any) {
       showToast(err.message || t('Error deleting class'), 'error');
     }
@@ -93,22 +84,6 @@ export function AcademicClassPage() {
     );
   };
 
-  if (loading && (!classes || classes.length === 0)) {
-    return (
-      <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-        <Spinner size="lg" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <ErrorMessage message={error} onRetry={fetchClasses} />
-      </div>
-    );
-  }
-
   return (
     <>
       <GenericTablePage<ClassItem>
@@ -134,3 +109,17 @@ export function AcademicClassPage() {
     </>
   );
 }
+
+export const AcademicClassPage = withPageLoader<
+  WithPageLoaderInjectedProps<ClassItem[]>,
+  ClassItem[]
+>(AcademicClassPageBase, {
+  skeleton: 'table',
+  titleKey: 'Class',
+  iconName: 'fa-building',
+  hasAvatar: false,
+  columns: 6,
+  fetchData: () => dataService.getClasses(),
+  errorFallback: 'Failed to load classes',
+  displayName: 'AcademicClassPage',
+});

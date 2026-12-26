@@ -6,13 +6,13 @@ import { Icon } from "../../components/ui/Icon";
 import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
 import { Modal } from "../../components/ui/Modal";
-import { Spinner } from "../../components/ui/Spinner";
 import { dataService } from "../../services/dataService";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAlert } from "../../context/AlertContext";
 import type { FeeReceipt, FeeReceiptItem, ClassItem } from "../../types";
 
-export function AccountInvoicePage() {
+function AccountInvoicePageBase({ PageSkeletonInline }: WithPageLoaderInjectedProps) {
   const { t } = useLanguage();
   const { showToast, showAlert, showConfirm } = useAlert();
   const [loading, setLoading] = useState(true);
@@ -347,9 +347,7 @@ Thank you for your payment!`;
           </div>
 
           {loading ? (
-            <div className="p-12 text-center">
-              <Spinner size="lg" />
-            </div>
+            PageSkeletonInline ? <PageSkeletonInline rows={8} columns={7} hasAvatar={false} /> : null
           ) : filteredReceipts.length === 0 ? (
             <div className="p-12 text-center text-gray-500 italic">
               {t("No fee receipts found in MongoDB database.")}
@@ -824,3 +822,12 @@ Thank you for your payment!`;
     </DashboardLayout>
   );
 }
+
+export const AccountInvoicePage = withPageLoader(AccountInvoicePageBase, {
+  skeleton: "table",
+  titleKey: "Invoice / Receipts",
+  iconName: "fa-file-text",
+  hasAvatar: false,
+  columns: 7,
+  displayName: "AccountInvoicePage",
+});

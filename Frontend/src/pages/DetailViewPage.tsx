@@ -1,87 +1,54 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
-import React, { useEffect, useState } from 'react';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '../components/layout/DashboardLayout';
 import { useLanguage } from '../context/LanguageContext';
 import { Icon } from '../components/ui/Icon';
 import { AttendanceCalendarGrid } from '../components/attendance/AttendanceCalendarGrid';
 import { Button } from '../components/ui/Button';
-import { Spinner } from '../components/ui/Spinner';
-import { ErrorMessage } from '../components/ui/ErrorMessage';
 import { userApi } from '../services/api/userApi';
 import { attendanceApi, type AttendanceRecord } from '../services/api/attendanceApi';
-// import { documentApi } from '../services/api/documentApi';
-import type { ProfileDetails } from '../types';
+import type { ProfileDetails, Enquiry } from '../types';
 import { getPhotoUrl, handleImageError } from "../Utils/image";
 import { dataService } from '../services/dataService';
-import type { Enquiry } from '../types';
 import { studentApi } from '../services/api/studentApi';
 import { teacherApi } from '../services/api/teacherApi';
 import { authService } from '../services/authService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../hoc';
 
-export const DetailViewPage: React.FC = () => {
+interface DetailViewPageData {
+  profile: ProfileDetails | null;
+  attendance: AttendanceRecord[];
+}
+
+const mapEnquiryToProfile = (e: Enquiry): ProfileDetails => ({
+  name: e.studentName,
+  roleLabel: "Enquiry",
+  photo: e.photo || "",
+  gender: e.gender,
+  dob: e.dob,
+  phone: e.fatherContact || e.motherContact || "",
+  joiningDate: e.createdAt || "-",
+  religion: "-",
+  email: e.fatherEmail || e.motherEmail || "",
+  address: e.address,
+  username: "-",
+  class: e.applyingClass,
+  roll: "-",
+  documents: e.documents || [],
+});
+
+const DetailViewPageBase: React.FC<WithPageLoaderInjectedProps<DetailViewPageData>> = ({
+  pageData,
+}) => {
   const { type, id } = useParams<{ type: string; id: string }>();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const isAdmin = authService.getUserRole() === 'Admin';
 
   const [activeSubTab, setActiveSubTab] = useState<'profile' | 'attendance' | 'document'>('profile');
-  const [profile, setProfile] = useState<ProfileDetails | null>(null);
-  const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const mapEnquiryToProfile = (e: Enquiry): ProfileDetails => ({
-    name: e.studentName,
-    roleLabel: "Enquiry",
-    photo: e.photo || "",
-    gender: e.gender,
-    dob: e.dob,
-    phone: e.fatherContact || e.motherContact || "",
-    joiningDate: e.createdAt || "-",
-    religion: "-",
-    email: e.fatherEmail || e.motherEmail || "",
-    address: e.address,
-    username: "-",
-    class: e.applyingClass,
-    roll: "-",
-    documents: e.documents || [],
-  });
-
-  const fetchProfileAndDocs = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const profileKey = type && type.includes('attendance') ? type.split('-')[0] : type;
-      if (profileKey && id) {
-        if (profileKey === 'enquiry') {
-          const enquiryData = await dataService.getEnquiryById(id);
-          setProfile(mapEnquiryToProfile(enquiryData));
-        } else {
-          const profileData = await userApi.getProfile(profileKey, id);
-          setProfile(profileData);
-
-          // Fetch real attendance for the current month
-          const month = new Date().toISOString().slice(0, 7); // YYYY-MM
-          try {
-            const attendanceData = await attendanceApi.getUserAttendance(profileKey, id, month);
-            setAttendance(attendanceData);
-          } catch (attErr) {
-            console.warn("Failed to fetch attendance:", attErr);
-            setAttendance([]);
-          }
-        }
-      }
-    } catch (err: any) {
-      setError(err.message || "Failed to load details");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchProfileAndDocs();
-  }, [type, id]);
+  const profile = pageData?.profile ?? null;
+  const attendance = pageData?.attendance ?? [];
 
   const handlePrint = () => {
     window.print();
@@ -91,7 +58,6 @@ export const DetailViewPage: React.FC = () => {
     alert("Email sent: Success!");
   };
 
-  // 👇 YE NAYA ADD KARO
   const handleDelete = async () => {
     if (!id || !type || !isAdmin) return;
 
@@ -118,21 +84,11 @@ export const DetailViewPage: React.FC = () => {
 
   const profileKey = type && type.includes('attendance') ? type.split('-')[0] : type;
 
-  if (loading) {
+  if (!profile) {
     return (
       <DashboardLayout>
-        <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-          <Spinner size="lg" />
-        </div>
-      </DashboardLayout>
-    );
-  }
-
-  if (error || !profile) {
-    return (
-      <DashboardLayout>
-        <div className="p-6">
-          <ErrorMessage message={error || "Profile not found"} onRetry={fetchProfileAndDocs} />
+        <div className="p-6 text-center text-muted">
+          {t("Profile not found")}
         </div>
       </DashboardLayout>
     );
@@ -141,8 +97,8 @@ export const DetailViewPage: React.FC = () => {
   return (
     <DashboardLayout>
       {/* Upper action header container with styling matching screenshots */}
-      <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 select-none animate-fadeIn">
-        <div className="flex gap-2">
+      <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 select-none animate-fadeIn">
+        <div className="flex flex-wrap gap-2">
           <Button
             onClick={handlePrint}
             className="flex items-center gap-2 px-3 py-1.5 bg-[#ff7675] hover:opacity-90 text-white rounded transition-opacity text-[13px] font-medium border-0 cursor-pointer shadow-sm active:scale-95"
@@ -166,7 +122,7 @@ export const DetailViewPage: React.FC = () => {
           </Button>
 
           {isAdmin && (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {profileKey === 'teacher' && (
                 <Button
                   onClick={() => navigate(`/dashboard/teacher/edit/${id}`)}
@@ -187,11 +143,11 @@ export const DetailViewPage: React.FC = () => {
           )}
         </div>
 
-        <nav className="text-[13px] text-muted flex items-center space-x-1">
+        <nav className="text-[12px] sm:text-[13px] text-muted flex flex-wrap items-center gap-x-1">
           <button
             type="button"
             onClick={() => navigate("/dashboard")}
-            className="flex items-center space-x-1 hover:text-white transition-colors cursor-pointer bg-transparent border-0 text-muted"
+            className="flex items-center space-x-1 hover:text-dark transition-colors cursor-pointer bg-transparent border-0 text-muted"
           >
             <Icon name="fa-laptop" className="w-4 h-4 text-muted" />
             <span>{t("Dashboard")}</span>
@@ -201,9 +157,9 @@ export const DetailViewPage: React.FC = () => {
         </nav>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-6 animate-fadeIn">
+      <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 animate-fadeIn">
         {/* Left Side Profile Card */}
-        <div className="lg:w-1/4 bg-white rounded-lg shadow-sm border border-[#e7eaec] p-6 flex flex-col items-center">
+        <div className="w-full lg:w-1/4 bg-white rounded-lg shadow-sm border border-[#e7eaec] p-4 sm:p-6 flex flex-col items-center">
           <div className="w-28 h-28 rounded-full border-[5px] border-[#e1e1e1] shadow-inner overflow-hidden mb-4">
             <img
               src={getPhotoUrl(profile.photo)}
@@ -233,9 +189,9 @@ export const DetailViewPage: React.FC = () => {
         </div>
 
         {/* Right Side Tabbed Panel */}
-        <div className="lg:w-3/4 bg-white rounded-lg shadow-sm border border-[#e7eaec] overflow-hidden flex flex-col">
+        <div className="w-full lg:w-3/4 bg-white rounded-lg shadow-sm border border-[#e7eaec] overflow-hidden flex flex-col">
           {/* Tab Headers switcher */}
-          <div className="bg-[#fdfdfd] border-b border-[#e7eaec] px-6 flex space-x-1 select-none">
+          <div className="bg-[#fdfdfd] border-b border-[#e7eaec] px-3 sm:px-6 flex overflow-x-auto space-x-1 select-none">
             <Button
               variant="link"
               onClick={() => setActiveSubTab('profile')}
@@ -272,71 +228,71 @@ export const DetailViewPage: React.FC = () => {
           </div>
 
           {/* SubTab contents */}
-          <div className="p-6">
+          <div className="p-4 sm:p-6">
             {activeSubTab === 'profile' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
                 <div className="space-y-4">
-                  <div className="grid grid-cols-12 text-[14px]">
+                  <div className="grid grid-cols-12 text-[13px] sm:text-[14px]">
                     <span className="col-span-5 font-semibold text-muted">{t("Joining Date")}</span>
                     <span className="col-span-1 text-center text-muted">:</span>
-                    <span className="col-span-6 font-medium text-dark">{profile.joiningDate}</span>
+                    <span className="col-span-6 font-medium text-dark break-words">{profile.joiningDate}</span>
                   </div>
-                  <div className="grid grid-cols-12 text-[14px]">
+                  <div className="grid grid-cols-12 text-[13px] sm:text-[14px]">
                     <span className="col-span-5 font-semibold text-muted">{t("Email")}</span>
                     <span className="col-span-1 text-center text-muted">:</span>
                     <span className="col-span-6 font-medium text-dark truncate" title={profile.email}>{profile.email}</span>
                   </div>
-                  <div className="grid grid-cols-12 text-[14px]">
+                  <div className="grid grid-cols-12 text-[13px] sm:text-[14px]">
                     <span className="col-span-5 font-semibold text-muted">{t("Username")}</span>
                     <span className="col-span-1 text-center text-muted">:</span>
-                    <span className="col-span-6 font-medium text-dark">{profile.username}</span>
+                    <span className="col-span-6 font-medium text-dark break-all">{profile.username}</span>
                   </div>
                   {profile.class && (
-                    <div className="grid grid-cols-12 text-[14px]">
+                    <div className="grid grid-cols-12 text-[13px] sm:text-[14px]">
                       <span className="col-span-5 font-semibold text-muted">{t("Class")}</span>
                       <span className="col-span-1 text-center text-muted">:</span>
-                      <span className="col-span-6 font-medium text-dark">{profile.class}</span>
+                      <span className="col-span-6 font-medium text-dark break-words">{profile.class}</span>
                     </div>
                   )}
                   {profile.designation && (
-                    <div className="grid grid-cols-12 text-[14px]">
+                    <div className="grid grid-cols-12 text-[13px] sm:text-[14px]">
                       <span className="col-span-5 font-semibold text-muted">{t("Designation")}</span>
                       <span className="col-span-1 text-center text-muted">:</span>
-                      <span className="col-span-6 font-medium text-dark">{profile.designation}</span>
+                      <span className="col-span-6 font-medium text-dark break-words">{profile.designation}</span>
                     </div>
                   )}
                 </div>
 
                 <div className="space-y-4">
-                  <div className="grid grid-cols-12 text-[14px]">
+                  <div className="grid grid-cols-12 text-[13px] sm:text-[14px]">
                     <span className="col-span-5 font-semibold text-muted">{t("Religion")}</span>
                     <span className="col-span-1 text-center text-muted">:</span>
-                    <span className="col-span-6 font-medium text-dark">{t(profile.religion)}</span>
+                    <span className="col-span-6 font-medium text-dark break-words">{t(profile.religion)}</span>
                   </div>
-                  <div className="grid grid-cols-12 text-[14px]">
+                  <div className="grid grid-cols-12 text-[13px] sm:text-[14px]">
                     <span className="col-span-5 font-semibold text-muted">{t("Address")}</span>
                     <span className="col-span-1 text-center text-muted">:</span>
-                    <span className="col-span-6 font-medium text-dark leading-relaxed">{profile.address}</span>
+                    <span className="col-span-6 font-medium text-dark leading-relaxed break-words">{profile.address}</span>
                   </div>
                   {profile.section && (
-                    <div className="grid grid-cols-12 text-[14px]">
+                    <div className="grid grid-cols-12 text-[13px] sm:text-[14px]">
                       <span className="col-span-5 font-semibold text-muted">{t("Section")}</span>
                       <span className="col-span-1 text-center text-muted">:</span>
-                      <span className="col-span-6 font-medium text-dark">{profile.section}</span>
+                      <span className="col-span-6 font-medium text-dark break-words">{profile.section}</span>
                     </div>
                   )}
                   {profile.roll && (
-                    <div className="grid grid-cols-12 text-[14px]">
+                    <div className="grid grid-cols-12 text-[13px] sm:text-[14px]">
                       <span className="col-span-5 font-semibold text-muted">{t("Roll")}</span>
                       <span className="col-span-1 text-center text-muted">:</span>
-                      <span className="col-span-6 font-medium text-dark">{profile.roll}</span>
+                      <span className="col-span-6 font-medium text-dark break-words">{profile.roll}</span>
                     </div>
                   )}
                   {profile.department && (
-                    <div className="grid grid-cols-12 text-[14px]">
+                    <div className="grid grid-cols-12 text-[13px] sm:text-[14px]">
                       <span className="col-span-5 font-semibold text-muted">{t("Department")}</span>
                       <span className="col-span-1 text-center text-muted">:</span>
-                      <span className="col-span-6 font-medium text-dark">{profile.department}</span>
+                      <span className="col-span-6 font-medium text-dark break-words">{profile.department}</span>
                     </div>
                   )}
                 </div>
@@ -365,8 +321,8 @@ export const DetailViewPage: React.FC = () => {
             )}
 
             {activeSubTab === 'document' && (
-              <div className="border border-[#e7eaec] rounded-[3px] overflow-hidden">
-                <table className="w-full border-collapse text-[13px]">
+              <div className="border border-[#e7eaec] rounded-[3px] overflow-x-auto w-full">
+                <table className="w-full min-w-[420px] border-collapse text-[13px]">
                   <thead className="bg-[#f8f9fa] border-b border-[#e7eaec] select-none">
                     <tr>
                       <th className="px-4 py-3 text-left font-semibold text-muted w-12">#</th>
@@ -419,3 +375,32 @@ export const DetailViewPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const DetailViewPage = withPageLoader<
+  WithPageLoaderInjectedProps<DetailViewPageData>,
+  DetailViewPageData
+>(DetailViewPageBase, {
+  skeleton: 'detail',
+  deps: (_props, { type, id }) => [type, id],
+  fetchData: async (_props, { type, id }) => {
+    const profileKey = type && type.includes('attendance') ? type.split('-')[0] : type;
+    if (!profileKey || !id) {
+      return { profile: null, attendance: [] };
+    }
+    if (profileKey === 'enquiry') {
+      const enquiryData = await dataService.getEnquiryById(id);
+      return { profile: mapEnquiryToProfile(enquiryData), attendance: [] };
+    }
+    const profileData = await userApi.getProfile(profileKey, id);
+    const month = new Date().toISOString().slice(0, 7);
+    let attendanceData: AttendanceRecord[] = [];
+    try {
+      attendanceData = await attendanceApi.getUserAttendance(profileKey, id, month);
+    } catch (attErr) {
+      console.warn("Failed to fetch attendance:", attErr);
+    }
+    return { profile: profileData, attendance: attendanceData };
+  },
+  errorFallback: 'Failed to load details',
+  displayName: 'DetailViewPage',
+});

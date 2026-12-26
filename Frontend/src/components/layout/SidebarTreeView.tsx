@@ -94,6 +94,7 @@ export function SidebarTreeView({
               ) : (
                 <Link
                   to={child.href}
+                  onClick={() => onChildClick?.(child.label)}
                   className={`block px-[15px] py-[8px] pl-[40px] text-[13px] hover:text-white transition-colors duration-150 ${
                     isChildActive ? "text-white bg-sidebarhover font-medium" : "text-treetext"
                   }`}

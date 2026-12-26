@@ -57,9 +57,9 @@ export const ExportToolbar: React.FC<ExportToolbarProps> = ({
   };
 
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${className}`}>
+    <div className={`flex flex-wrap items-center justify-between gap-2 ${className}`}>
       {/* Export Action Buttons */}
-      <div className="flex items-center border border-[#d2d6de] rounded overflow-hidden text-xs">
+      <div className="flex flex-wrap items-center border border-[#d2d6de] rounded overflow-hidden text-xs">
         <button
           type="button"
           onClick={() => handleExport("copy")}
@@ -91,13 +91,13 @@ export const ExportToolbar: React.FC<ExportToolbarProps> = ({
       </div>
 
       {/* Search Input */}
-      <div className="relative">
+      <div className="relative w-full sm:w-auto">
         <input
           type="text"
           placeholder={placeholder || `${t("Search")}:`}
           value={searchTerm}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="rounded-[3px] border border-[#d2d6de] px-3 py-1 text-[12px] focus:border-primary focus:outline-none"
+          className="rounded-[3px] border border-[#d2d6de] px-3 py-1 text-[12px] focus:border-primary focus:outline-none w-full sm:w-48"
         />
       </div>
     </div>

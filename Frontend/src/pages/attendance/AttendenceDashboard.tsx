@@ -1,56 +1,27 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
-import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import React from 'react';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { useLanguage } from '../../context/LanguageContext';
 import { Icon } from '../../components/ui/Icon';
 import { AttendanceCalendarGrid } from '../../components/attendance/AttendanceCalendarGrid';
 import { Button } from '../../components/ui/Button';
-import { Spinner } from '../../components/ui/Spinner';
-import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { userApi } from '../../services/api/userApi';
 import { attendanceApi, type AttendanceRecord } from '../../services/api/attendanceApi';
 import type { ProfileDetails } from '../../types';
 import { getPhotoUrl, handleImageError } from "../../Utils/image";
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export const AttendenceViewPage: React.FC = () => {
-  const { type, id } = useParams<{ type: string; id: string }>();
+interface AttendenceViewData {
+  profile: ProfileDetails | null;
+  attendance: AttendanceRecord[];
+}
+
+const AttendenceViewPageBase: React.FC<WithPageLoaderInjectedProps<AttendenceViewData>> = ({
+  pageData,
+}) => {
   const { t } = useLanguage();
-
-  const [activeSubTab, setActiveSubTab] = useState<'profile' | 'attendance' | 'document'>('profile');
-  const [profile, setProfile] = useState<ProfileDetails | null>(null);
-  const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchProfileAndDocs = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const profileKey = type && type.includes('attendance') ? type.split('-')[0] : type;
-      if (profileKey && id) {
-        const profileData = await userApi.getProfile(profileKey, id);
-        setProfile(profileData);
-
-        const month = new Date().toISOString().slice(0, 7);
-        try {
-          const attendanceData = await attendanceApi.getUserAttendance(profileKey, id, month);
-          setAttendance(attendanceData);
-        } catch (attErr) {
-          console.warn("Failed to fetch attendance:", attErr);
-          setAttendance([]);
-        }
-      }
-    } catch (err: any) {
-      setError(err.message || "Failed to load details");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchProfileAndDocs();
-  }, [type, id]);
+  const profile = pageData?.profile ?? null;
+  const attendance = pageData?.attendance ?? [];
 
   const handlePrint = () => {
     window.print();
@@ -60,35 +31,22 @@ export const AttendenceViewPage: React.FC = () => {
     alert("Email sent: Success!");
   };
 
-  if (loading) {
+  if (!profile) {
     return (
       <DashboardLayout>
-        <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-          <Spinner size="lg" />
-        </div>
-      </DashboardLayout>
-    );
-  }
-
-  if (error || !profile) {
-    return (
-      <DashboardLayout>
-        <div className="p-6">
-          <ErrorMessage message={error || "Profile not found"} onRetry={fetchProfileAndDocs} />
-        </div>
+        <div className="p-6 text-center text-muted">{t("Profile not found")}</div>
       </DashboardLayout>
     );
   }
 
   return (
     <DashboardLayout>
-      {/* Upper action header container with styling matching screenshots */}
-      <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 select-none animate-fadeIn">
-       <h1 className="text-[18px] font-bold text-dark text-6xl">
-        {t("Attendance")}
-       </h1>
-       
-        <div className="flex gap-2">
+      <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 select-none animate-fadeIn">
+        <h1 className="text-[18px] sm:text-2xl font-bold text-dark">
+          {t("Attendance")}
+        </h1>
+
+        <div className="flex flex-wrap gap-2">
           <Button
             onClick={handlePrint}
             className="flex items-center gap-2 px-3 py-1.5 bg-[#ff7675] hover:opacity-90 text-white rounded transition-opacity text-[13px] font-medium border-0 cursor-pointer shadow-sm active:scale-95"
@@ -111,13 +69,10 @@ export const AttendenceViewPage: React.FC = () => {
             {t("Send PDF To Mail")}
           </Button>
         </div>
-
-        
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-2 animate-fadeIn">
-        {/* Left Side Profile Card */}
-        <div className="lg:w-2/9 bg-white rounded-lg shadow-sm border border-[#e7eaec] p-6 flex flex-col items-center">
+      <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 animate-fadeIn">
+        <div className="w-full lg:w-1/4 bg-white rounded-lg shadow-sm border border-[#e7eaec] p-4 sm:p-6 flex flex-col items-center">
           <div className="w-28 h-28 rounded-full border-[5px] border-[#e1e1e1] shadow-inner overflow-hidden mb-4">
             <img
               src={getPhotoUrl(profile.photo)}
@@ -129,7 +84,6 @@ export const AttendenceViewPage: React.FC = () => {
           <h2 className="text-[18px] font-bold text-dark">{profile.name}</h2>
           <p className="text-muted text-[12px] mt-1 mb-6">{t(profile.roleLabel)}</p>
 
-          {/* Left card details table */}
           <div className="w-full border border-[#e7eaec] rounded-[4px] overflow-hidden text-[12px]">
             <div className="flex justify-between p-3 border-b border-[#f0f0f0]">
               <span className="font-semibold text-muted">{t("Gender")}</span>
@@ -146,50 +100,58 @@ export const AttendenceViewPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Side Tabbed Panel */}
-        <div className="lg:w-7/9 bg-white rounded-lg shadow-sm border border-[#e7eaec] overflow-hidden flex flex-col">
-          {/* Tab Headers switcher */}
-          <div className="bg-[#fdfdfd] border-b border-[#e7eaec] px-6 flex space-x-1 select-none">
-
+        <div className="w-full lg:w-3/4 bg-white rounded-lg shadow-sm border border-[#e7eaec] overflow-hidden flex flex-col">
+          <div className="bg-[#fdfdfd] border-b border-[#e7eaec] px-4 sm:px-6 flex space-x-1 select-none">
             <Button
               variant="link"
-              onClick={() => setActiveSubTab('attendance')}
-              className={`py-3.5 px-4 text-sm font-semibold transition-all border-b-2 rounded-none hover:no-underline active:scale-100 shadow-none ${
-                activeSubTab === 'attendance'
-                  ? 'border-teal text-teal font-bold'
-                  : 'border-transparent text-muted hover:text-dark'
-              }`}
+              className="py-3.5 px-4 text-sm font-semibold transition-all border-b-2 rounded-none hover:no-underline active:scale-100 shadow-none border-teal text-teal font-bold"
             >
               {t("Attendance")}
             </Button>
-
           </div>
 
-          {/* SubTab contents */}
-          <div className="p-1.5">
+          <div className="p-3 sm:p-5">
+            <div className="space-y-4">
+              <AttendanceCalendarGrid
+                attendance={attendance.reduce((acc, curr) => {
+                  const day = parseInt(curr.date.split('-')[2]);
+                  acc[day] = curr.status;
+                  return acc;
+                }, {} as Record<number, string>)}
+              />
 
-            
-              <div className="space-y-4">
-                {/* 12x31 Month Day Grid */}
-                <AttendanceCalendarGrid
-                  attendance={attendance.reduce((acc, curr) => {
-                    const day = parseInt(curr.date.split('-')[2]);
-                    acc[day] = curr.status;
-                    return acc;
-                  }, {} as Record<number, string>)}
-                />
-                
-                {/* Stats list footer */}
-                <div className="mt-4 text-[13px] text-muted select-none">
-                  {t("Present")}: {attendance.filter(a => a.status === 'Present').length}, {t("Absent")}: {attendance.filter(a => a.status === 'Absent').length}, {t("Late")}: {attendance.filter(a => a.status === 'Late').length}, {t("Half Day")}: {attendance.filter(a => a.status === 'Half Day').length}
-                </div>
+              <div className="mt-4 text-[13px] text-muted select-none">
+                {t("Present")}: {attendance.filter(a => a.status === 'Present').length}, {t("Absent")}: {attendance.filter(a => a.status === 'Absent').length}, {t("Late")}: {attendance.filter(a => a.status === 'Late').length}, {t("Half Day")}: {attendance.filter(a => a.status === 'Half Day').length}
               </div>
-            
-
-
+            </div>
           </div>
         </div>
       </div>
     </DashboardLayout>
   );
 };
+
+export const AttendenceViewPage = withPageLoader<
+  WithPageLoaderInjectedProps<AttendenceViewData>,
+  AttendenceViewData
+>(AttendenceViewPageBase, {
+  skeleton: 'detail',
+  deps: (_props, { type, id }) => [type, id],
+  fetchData: async (_props, { type, id }) => {
+    const profileKey = type && type.includes('attendance') ? type.split('-')[0] : type;
+    if (!profileKey || !id) {
+      return { profile: null, attendance: [] };
+    }
+    const profileData = await userApi.getProfile(profileKey, id);
+    const month = new Date().toISOString().slice(0, 7);
+    let attendanceData: AttendanceRecord[] = [];
+    try {
+      attendanceData = await attendanceApi.getUserAttendance(profileKey, id, month);
+    } catch (attErr) {
+      console.warn("Failed to fetch attendance:", attErr);
+    }
+    return { profile: profileData, attendance: attendanceData };
+  },
+  errorFallback: 'Failed to load details',
+  displayName: 'AttendenceViewPage',
+});

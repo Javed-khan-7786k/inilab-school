@@ -23,7 +23,7 @@ interface SidebarMenuItemProps {
   onClick?: () => void;
 }
 
-export function SidebarMenuItem({ icon, label, href, isActive = false }: SidebarMenuItemProps) {
+export function SidebarMenuItem({ icon, label, href, isActive = false, onClick }: SidebarMenuItemProps) {
   const { t } = useLanguage();
   const activeClasses = "border-l-accent bg-sidebarhover text-white";
   const defaultClasses =
@@ -34,7 +34,10 @@ export function SidebarMenuItem({ icon, label, href, isActive = false }: Sidebar
       {href === "#" ? (
         <a
           href="#"
-          onClick={(e) => e.preventDefault()}
+          onClick={(e) => {
+            e.preventDefault();
+            onClick?.();
+          }}
           className={`relative block border-l-[3px] px-[15px] py-[12px] text-[14px] ${
             isActive ? activeClasses : defaultClasses
           }`}
@@ -45,6 +48,7 @@ export function SidebarMenuItem({ icon, label, href, isActive = false }: Sidebar
       ) : (
         <Link
           to={href}
+          onClick={onClick}
           className={`relative block border-l-[3px] px-[15px] py-[12px] text-[14px] ${
             isActive ? activeClasses : defaultClasses
           }`}

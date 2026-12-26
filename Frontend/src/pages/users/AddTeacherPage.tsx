@@ -12,8 +12,9 @@ import { Icon } from "../../components/ui/Icon";
 import { teacherApi } from "../../services/api/teacherApi";
 import { Spinner } from "../../components/ui/Spinner";
 import type { DocumentObject, SalaryStructure } from "../../types";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 
-export const AddTeacherPage: React.FC = () => {
+const AddTeacherPageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const { id } = useParams<{ id: string }>();
   const isEditMode = !!id;
   const { t } = useLanguage();
@@ -245,8 +246,8 @@ export const AddTeacherPage: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-          <Spinner size="lg" />
+        <div className="p-[20px] bg-bodyBg">
+          {PageSkeletonInline ? <PageSkeletonInline /> : null}
         </div>
       </DashboardLayout>
     );
@@ -798,3 +799,10 @@ export const AddTeacherPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const AddTeacherPage = withPageLoader(AddTeacherPageBase, {
+  skeleton: "form",
+  titleKey: "Teacher / Staff Form",
+  iconName: "fa-user",
+  displayName: "AddTeacherPage",
+});

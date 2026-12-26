@@ -52,16 +52,16 @@ export function InfoBox({ value, label, icon, bgColor, onClick, href }: InfoBoxP
       type="button"
       onClick={handleClick}
       title={`${t("Go to")} ${t(label)}`}
-      className={`z-10 flex min-w-[200px] flex-1 items-center justify-between rounded-[4px] ${bgColor} p-[20px] text-white shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer border-0 text-left hover:scale-[1.02] active:scale-[0.98] focus:outline-none`}
+      className={`z-10 flex w-full min-w-0 flex-1 items-center justify-between gap-3 rounded-[4px] ${bgColor} p-4 sm:p-[20px] text-white shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer border-0 text-left hover:scale-[1.02] active:scale-[0.98] focus:outline-none`}
     >
-      <div>
-        <div className="text-[38px] font-bold leading-none select-none">{value}</div>
-        <div className="mt-[6px] text-[15px] font-medium tracking-wide flex items-center gap-1">
-          <span>{t(label)}</span>
-          <Icon name="fa-arrow-circle-right" className="text-xs opacity-75 hover:opacity-100 transition-opacity" />
+      <div className="min-w-0">
+        <div className="text-[28px] sm:text-[34px] xl:text-[38px] font-bold leading-none select-none">{value}</div>
+        <div className="mt-[6px] text-[14px] sm:text-[15px] font-medium tracking-wide flex items-center gap-1">
+          <span className="truncate">{t(label)}</span>
+          <Icon name="fa-arrow-circle-right" className="text-xs shrink-0 opacity-75 hover:opacity-100 transition-opacity" />
         </div>
       </div>
-      <Icon name={icon} className="text-[50px] opacity-45 hover:opacity-75 transition-opacity" />
+      <Icon name={icon} className="text-[38px] sm:text-[44px] xl:text-[50px] shrink-0 opacity-45 hover:opacity-75 transition-opacity" />
     </button>
   );
 }

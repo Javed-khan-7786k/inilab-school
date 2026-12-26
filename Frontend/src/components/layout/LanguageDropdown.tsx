@@ -26,7 +26,7 @@ export function LanguageDropdown() {
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="relative flex h-[50px] cursor-pointer items-center px-[12px] text-[16px] text-muted max-md:px-[5px] focus:outline-none"
+        className="relative flex h-[50px] cursor-pointer items-center px-2 md:px-[12px] text-[16px] text-muted focus:outline-none"
         aria-label="Select language"
       >
         <img
@@ -35,14 +35,14 @@ export function LanguageDropdown() {
           alt={currentLanguage.name}
         />
         {/* Preserving the badge count showing 15 for aesthetics */}
-        <span className="absolute right-[2px] top-[8px] flex h-[14px] min-w-[14px] items-center justify-center rounded-full bg-badgeorange px-[3px] text-[9px] font-bold leading-[14px] text-white">
+        <span className="absolute right-[1px] md:right-[2px] top-[8px] flex h-[14px] min-w-[14px] items-center justify-center rounded-full bg-badgeorange px-[3px] text-[9px] font-bold leading-[14px] text-white">
           15
         </span>
       </button>
 
       {/* Dropdown Popup Panel matching user layout design exactly */}
       {isOpen && (
-        <div className="absolute right-0 top-[50px] z-[200] w-[200px] rounded-[3px] border border-[#e7eaec] bg-white text-left shadow-[0_6px_12px_rgba(0,0,0,.175)]">
+        <div className="absolute right-0 top-[50px] z-[200] w-[200px] max-w-[calc(100vw-1rem)] rounded-[3px] border border-[#e7eaec] bg-white text-left shadow-[0_6px_12px_rgba(0,0,0,.175)]">
           {/* Header */}
           <div className="border-b border-[#e7eaec] px-[15px] py-[10px] text-[14px] font-semibold text-dark select-none">
             {t("Language")}

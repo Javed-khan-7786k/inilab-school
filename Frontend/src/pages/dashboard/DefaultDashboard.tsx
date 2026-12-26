@@ -1,8 +1,9 @@
-﻿import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { DashboardHeaderBar } from "../../components/dashboard/DashboardHeaderBar";
 import { useLanguage } from "../../context/LanguageContext";
+import { withPageLoader } from "../../hoc";
 
-export function DefaultDashboard() {
+function DefaultDashboardBase() {
   const userRole = sessionStorage.getItem("userRole") || "User";
   const userName = sessionStorage.getItem("userName") || "Guest";
   const { t } = useLanguage();
@@ -21,3 +22,8 @@ export function DefaultDashboard() {
     </DashboardLayout>
   );
 }
+
+export const DefaultDashboard = withPageLoader(DefaultDashboardBase, {
+  skeleton: "dashboard",
+  displayName: "DefaultDashboard",
+});

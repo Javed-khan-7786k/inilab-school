@@ -9,8 +9,8 @@ import { Button } from '../../components/ui/Button';
 import { useSearchAndFilter } from '../../hooks/useSearchAndFilter';
 import { dataService } from '../../services/dataService';
 import type { QuestionLevelItem } from '../../types';
-import { Spinner } from '../../components/ui/Spinner';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 import {
   type ExportColumn,
   handleCopyToClipboard,
@@ -20,7 +20,7 @@ import {
 } from '../../Utils/exportService';
 import { exportPdf } from '../../Utils/exportPdfwithoutImage';
 
-export function OnlineExamQuestionLevelPage() {
+function OnlineExamQuestionLevelPageBase({ PageSkeletonInline }: WithPageLoaderInjectedProps) {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [items, setItems] = useState<QuestionLevelItem[]>([]);
@@ -134,9 +134,7 @@ export function OnlineExamQuestionLevelPage() {
           )}
 
           {loading && items.length === 0 ? (
-            <div className="py-8 flex justify-center">
-              <Spinner size="lg" />
-            </div>
+            PageSkeletonInline ? <PageSkeletonInline /> : null
           ) : (
             <div className="border border-[#e7eaec] rounded-[3px] overflow-hidden">
               {/* Top Action Toolbar */}
@@ -268,3 +266,12 @@ export function OnlineExamQuestionLevelPage() {
     </DashboardLayout>
   );
 }
+
+export const OnlineExamQuestionLevelPage = withPageLoader(OnlineExamQuestionLevelPageBase, {
+  skeleton: 'table',
+  titleKey: 'Question Level',
+  iconName: 'fa-signal',
+  hasAvatar: false,
+  columns: 4,
+  displayName: 'OnlineExamQuestionLevelPage',
+});

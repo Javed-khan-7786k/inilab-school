@@ -2,92 +2,430 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ProtectedRoute } from "./components/common/ProtectedRoute";
 import { LanguageProvider } from "./context/LanguageContext";
 import { AlertProvider } from "./context/AlertContext";
-import {
-  LoginPage,
-  DashboardDispatcher,
-  StudentPage,
-  StaffPage,
-  AddTeacherPage,
-  ParentPage,
-  StudentAttendancePage,
-  TeacherAttendancePage,
-  UserAttendancePage,
-  DetailViewPage,
-  MessagePage,
-  MediaPage,
-  LeaveApplyPage,
-  NoticePage,
-  EventPage,
-  HolidayPage,
-  MailSMSPage,
-  VisitorPage,
-  EnquiryFormPage,
-  EnquiryListPage,
-  AttendenceViewPage,
-  AcademicClassPage,
-  AddClassPage,
-  AcademicSectionPage,
-  AddSectionPage,
-  AcademicSubjectPage,
-  AddSubjectPage,
-  AcademicSyllabusPage,
-  AddSyllabusPage,
-  AcademicAssignmentsPage,
-  AddAssignmentPage,
-  AcademicRoutinePage,
-  AddRoutinePage,
-  ExamExamPage,
-  AddExamPage,
-  ExamExamSchedulePage,
-  AddExamSchedulePage,
-  ExamGradePage,
-  AddGradePage,
-  ExamExamAttendancePage,
-  AddExamAttendancePage,
-  ExamAdmitCardPage,
-  MarkMarkPage,
-  AddMarkPage,
-  MarkMarkDistributionPage,
-  AddMarkDistributionPage,
-  MarkPromotionPage,
-  AddMailSMSPage,
-  OnlineExamQuestionGroupPage,
-  AddQuestionGroupPage,
-  OnlineExamQuestionLevelPage,
-  AddQuestionLevelPage,
-  OnlineExamQuestionBankPage,
-  AddQuestionBankPage,
-  OnlineExamOnlineExamPage,
-  AddOnlineExamPage,
-  OnlineExamInstructionPage,
-  AddInstructionPage,
-  OnlineExamTakeExamPage,
-  AddTakeExamPage,
-  PayrollSalaryTemplatePage,
-  AddSalaryTemplatePage,
-  PayrollHourlyTemplatePage,
-  AddHourlyTemplatePage,
-  PayrollManageSalaryPage,
-  PayrollMakePaymentsPage,
-  PayrollOvertimePage,
-  AddOvertimePage,
-  UnderConstructionPage,
-  SchoolSettingsPage,
-  UsersPermissionPage,
-  MessageMailPage,
-  ProductLicensePage,
-  SettingsMainPage,
-  AccountFeeTypesPage,
-  AccountInvoicePage,
-  AccountGlobalPaymentPage,
-  AccountExpensePage,
-  AccountIncomePage,
-  AccountPaymentHistoryPage,
-} from "./pages";
-import FeeDashboard from "./pages/fee/FeeDashboard";
-import FeeViewPage from "./pages/fee/FeeViewPage";
-import FeeCollectPage from "./pages/fee/FeeCollectPage";
-import FeeReceiptsPage from "./pages/fee/FeeReceiptsPage";
+import { lazyWithSkeleton } from "./hoc";
+
+const LoginPage = lazyWithSkeleton(() => import("./pages/LoginPage"), "LoginPage", {
+  skeleton: "auth",
+  withLayout: false,
+});
+const DashboardDispatcher = lazyWithSkeleton(
+  () => import("./pages/dashboard/DashboardDispatcher"),
+  "DashboardDispatcher",
+  { skeleton: "dashboard" }
+);
+const StudentPage = lazyWithSkeleton(() => import("./pages/users/StudentPage"), "StudentPage", {
+  skeleton: "table",
+  titleKey: "Student",
+  iconName: "fa-user",
+  hasAvatar: true,
+});
+const StaffPage = lazyWithSkeleton(() => import("./pages/users/StaffPage"), "StaffPage", {
+  skeleton: "table",
+  titleKey: "Staff",
+  iconName: "fa-users",
+  hasAvatar: true,
+});
+const AddTeacherPage = lazyWithSkeleton(
+  () => import("./pages/users/AddTeacherPage"),
+  "AddTeacherPage",
+  { skeleton: "form" }
+);
+const ParentPage = lazyWithSkeleton(() => import("./pages/users/ParentPage"), "ParentPage", {
+  skeleton: "table",
+  titleKey: "Parents",
+  iconName: "fa-user",
+  hasAvatar: true,
+});
+const StudentAttendancePage = lazyWithSkeleton(
+  () => import("./pages/attendance/StudentAttendancePage"),
+  "StudentAttendancePage",
+  { skeleton: "attendance", titleKey: "Student Attendance", iconName: "fa-user-secret" }
+);
+const TeacherAttendancePage = lazyWithSkeleton(
+  () => import("./pages/attendance/TeacherAttendancePage"),
+  "TeacherAttendancePage",
+  { skeleton: "attendance", titleKey: "Teacher Attendance", iconName: "fa-users" }
+);
+const UserAttendancePage = lazyWithSkeleton(
+  () => import("./pages/attendance/UserAttendancePage"),
+  "UserAttendancePage",
+  { skeleton: "attendance", titleKey: "Staff Attendance", iconName: "fa-users" }
+);
+const DetailViewPage = lazyWithSkeleton(
+  () => import("./pages/DetailViewPage"),
+  "DetailViewPage",
+  { skeleton: "detail" }
+);
+const MessagePage = lazyWithSkeleton(
+  () => import("./pages/announcements/MessagePage"),
+  "MessagePage",
+  { skeleton: "message" }
+);
+const MediaPage = lazyWithSkeleton(
+  () => import("./pages/announcements/MediaPage"),
+  "MediaPage",
+  { skeleton: "media", titleKey: "Media", iconName: "fa-camera" }
+);
+const LeaveApplyPage = lazyWithSkeleton(
+  () => import("./pages/leave/LeaveApplyPage"),
+  "LeaveApplyPage",
+  { skeleton: "table", titleKey: "Leave Apply", iconName: "fa-paper-plane", hasAvatar: false }
+);
+const NoticePage = lazyWithSkeleton(
+  () => import("./pages/announcements/NoticePage"),
+  "NoticePage",
+  { skeleton: "table", titleKey: "Notice", iconName: "fa-calendar", hasAvatar: false }
+);
+const EventPage = lazyWithSkeleton(
+  () => import("./pages/announcements/EventPage"),
+  "EventPage",
+  { skeleton: "table", titleKey: "Event", iconName: "fa-calendar-check-o", hasAvatar: false }
+);
+const HolidayPage = lazyWithSkeleton(
+  () => import("./pages/announcements/HolidayPage"),
+  "HolidayPage",
+  { skeleton: "table", titleKey: "Holiday", iconName: "fa-calendar-o", hasAvatar: false }
+);
+const MailSMSPage = lazyWithSkeleton(
+  () => import("./pages/announcements/MailSMSPage"),
+  "MailSMSPage",
+  { skeleton: "table", titleKey: "Mail / SMS", iconName: "fa-paper-plane", hasAvatar: false }
+);
+const VisitorPage = lazyWithSkeleton(
+  () => import("./pages/users/VisitorPage"),
+  "VisitorPage",
+  { skeleton: "table", titleKey: "Visitor Information", iconName: "fa-users", hasAvatar: false }
+);
+const EnquiryFormPage = lazyWithSkeleton(
+  () => import("./pages/enquiry/EnquiryFormPage"),
+  "EnquiryFormPage",
+  { skeleton: "form" }
+);
+const EnquiryListPage = lazyWithSkeleton(
+  () => import("./pages/enquiry/EnquiryListPage"),
+  "EnquiryListPage",
+  { skeleton: "table", titleKey: "Current Enquiries", iconName: "fa-list", hasAvatar: true }
+);
+const AttendenceViewPage = lazyWithSkeleton(
+  () => import("./pages/attendance/AttendenceDashboard"),
+  "AttendenceViewPage",
+  { skeleton: "detail" }
+);
+const AcademicClassPage = lazyWithSkeleton(
+  () => import("./pages/academic/AcademicClassPage"),
+  "AcademicClassPage",
+  { skeleton: "table", titleKey: "Class", iconName: "fa-building", hasAvatar: false }
+);
+const AddClassPage = lazyWithSkeleton(
+  () => import("./pages/academic/AddClassPage"),
+  "AddClassPage",
+  { skeleton: "form" }
+);
+const AcademicSectionPage = lazyWithSkeleton(
+  () => import("./pages/academic/AcademicSectionPage"),
+  "AcademicSectionPage",
+  { skeleton: "table", titleKey: "Section", iconName: "fa-columns", hasAvatar: false }
+);
+const AddSectionPage = lazyWithSkeleton(
+  () => import("./pages/academic/AddSectionPage"),
+  "AddSectionPage",
+  { skeleton: "form" }
+);
+const AcademicSubjectPage = lazyWithSkeleton(
+  () => import("./pages/academic/AcademicSubjectPage"),
+  "AcademicSubjectPage",
+  { skeleton: "table", titleKey: "Subject", iconName: "fa-book", hasAvatar: false }
+);
+const AddSubjectPage = lazyWithSkeleton(
+  () => import("./pages/academic/AddSubjectPage"),
+  "AddSubjectPage",
+  { skeleton: "form" }
+);
+const AcademicSyllabusPage = lazyWithSkeleton(
+  () => import("./pages/academic/AcademicSyllabusPage"),
+  "AcademicSyllabusPage",
+  { skeleton: "table", titleKey: "Syllabus", iconName: "fa-file-text", hasAvatar: false }
+);
+const AddSyllabusPage = lazyWithSkeleton(
+  () => import("./pages/academic/AddSyllabusPage"),
+  "AddSyllabusPage",
+  { skeleton: "form" }
+);
+const AcademicAssignmentsPage = lazyWithSkeleton(
+  () => import("./pages/academic/AcademicAssignmentsPage"),
+  "AcademicAssignmentsPage",
+  { skeleton: "table", titleKey: "Assignment", iconName: "fa-tasks", hasAvatar: false }
+);
+const AddAssignmentPage = lazyWithSkeleton(
+  () => import("./pages/academic/AddAssignmentPage"),
+  "AddAssignmentPage",
+  { skeleton: "form" }
+);
+const AcademicRoutinePage = lazyWithSkeleton(
+  () => import("./pages/academic/AcademicRoutinePage"),
+  "AcademicRoutinePage",
+  { skeleton: "table", titleKey: "Routine", iconName: "fa-calendar", hasAvatar: false }
+);
+const AddRoutinePage = lazyWithSkeleton(
+  () => import("./pages/academic/AddRoutinePage"),
+  "AddRoutinePage",
+  { skeleton: "form" }
+);
+const ExamExamPage = lazyWithSkeleton(
+  () => import("./pages/exam/ExamExamPage"),
+  "ExamExamPage",
+  { skeleton: "table", titleKey: "Exam", iconName: "fa-pencil", hasAvatar: false }
+);
+const AddExamPage = lazyWithSkeleton(
+  () => import("./pages/exam/AddExamPage"),
+  "AddExamPage",
+  { skeleton: "form" }
+);
+const ExamExamSchedulePage = lazyWithSkeleton(
+  () => import("./pages/exam/ExamExamSchedulePage"),
+  "ExamExamSchedulePage",
+  { skeleton: "table", titleKey: "Exam Schedule", iconName: "fa-calendar", hasAvatar: false }
+);
+const AddExamSchedulePage = lazyWithSkeleton(
+  () => import("./pages/exam/AddExamSchedulePage"),
+  "AddExamSchedulePage",
+  { skeleton: "form" }
+);
+const ExamGradePage = lazyWithSkeleton(
+  () => import("./pages/exam/ExamGradePage"),
+  "ExamGradePage",
+  { skeleton: "table", titleKey: "Grade", iconName: "fa-graduation-cap", hasAvatar: false }
+);
+const AddGradePage = lazyWithSkeleton(
+  () => import("./pages/exam/AddGradePage"),
+  "AddGradePage",
+  { skeleton: "form" }
+);
+const ExamExamAttendancePage = lazyWithSkeleton(
+  () => import("./pages/exam/ExamExamAttendancePage"),
+  "ExamExamAttendancePage",
+  { skeleton: "attendance" }
+);
+const AddExamAttendancePage = lazyWithSkeleton(
+  () => import("./pages/exam/AddExamAttendancePage"),
+  "AddExamAttendancePage",
+  { skeleton: "attendance" }
+);
+const ExamAdmitCardPage = lazyWithSkeleton(
+  () => import("./pages/exam/ExamAdmitCardPage"),
+  "ExamAdmitCardPage",
+  { skeleton: "detail" }
+);
+const MarkMarkPage = lazyWithSkeleton(
+  () => import("./pages/mark/MarkMarkPage"),
+  "MarkMarkPage",
+  { skeleton: "table", titleKey: "Mark", iconName: "fa-flask", hasAvatar: true }
+);
+const AddMarkPage = lazyWithSkeleton(
+  () => import("./pages/mark/AddMarkPage"),
+  "AddMarkPage",
+  { skeleton: "form" }
+);
+const MarkMarkDistributionPage = lazyWithSkeleton(
+  () => import("./pages/mark/MarkMarkDistributionPage"),
+  "MarkMarkDistributionPage",
+  { skeleton: "table", titleKey: "Mark Distribution", iconName: "fa-sliders", hasAvatar: false }
+);
+const AddMarkDistributionPage = lazyWithSkeleton(
+  () => import("./pages/mark/AddMarkDistributionPage"),
+  "AddMarkDistributionPage",
+  { skeleton: "form" }
+);
+const MarkPromotionPage = lazyWithSkeleton(
+  () => import("./pages/mark/MarkPromotionPage"),
+  "MarkPromotionPage",
+  { skeleton: "form" }
+);
+const AddMailSMSPage = lazyWithSkeleton(
+  () => import("./pages/announcements/AddMailSMSPage"),
+  "AddMailSMSPage",
+  { skeleton: "form" }
+);
+const OnlineExamQuestionGroupPage = lazyWithSkeleton(
+  () => import("./pages/onlineExam/OnlineExamQuestionGroupPage"),
+  "OnlineExamQuestionGroupPage",
+  { skeleton: "table", hasAvatar: false }
+);
+const AddQuestionGroupPage = lazyWithSkeleton(
+  () => import("./pages/onlineExam/AddQuestionGroupPage"),
+  "AddQuestionGroupPage",
+  { skeleton: "form" }
+);
+const OnlineExamQuestionLevelPage = lazyWithSkeleton(
+  () => import("./pages/onlineExam/OnlineExamQuestionLevelPage"),
+  "OnlineExamQuestionLevelPage",
+  { skeleton: "table", hasAvatar: false }
+);
+const AddQuestionLevelPage = lazyWithSkeleton(
+  () => import("./pages/onlineExam/AddQuestionLevelPage"),
+  "AddQuestionLevelPage",
+  { skeleton: "form" }
+);
+const OnlineExamQuestionBankPage = lazyWithSkeleton(
+  () => import("./pages/onlineExam/OnlineExamQuestionBankPage"),
+  "OnlineExamQuestionBankPage",
+  { skeleton: "table", hasAvatar: false }
+);
+const AddQuestionBankPage = lazyWithSkeleton(
+  () => import("./pages/onlineExam/AddQuestionBankPage"),
+  "AddQuestionBankPage",
+  { skeleton: "form" }
+);
+const OnlineExamOnlineExamPage = lazyWithSkeleton(
+  () => import("./pages/onlineExam/OnlineExamOnlineExamPage"),
+  "OnlineExamOnlineExamPage",
+  { skeleton: "table", hasAvatar: false }
+);
+const AddOnlineExamPage = lazyWithSkeleton(
+  () => import("./pages/onlineExam/AddOnlineExamPage"),
+  "AddOnlineExamPage",
+  { skeleton: "form" }
+);
+const OnlineExamInstructionPage = lazyWithSkeleton(
+  () => import("./pages/onlineExam/OnlineExamInstructionPage"),
+  "OnlineExamInstructionPage",
+  { skeleton: "table", hasAvatar: false }
+);
+const AddInstructionPage = lazyWithSkeleton(
+  () => import("./pages/onlineExam/AddInstructionPage"),
+  "AddInstructionPage",
+  { skeleton: "form" }
+);
+const OnlineExamTakeExamPage = lazyWithSkeleton(
+  () => import("./pages/onlineExam/OnlineExamTakeExamPage"),
+  "OnlineExamTakeExamPage",
+  { skeleton: "table", hasAvatar: false }
+);
+const AddTakeExamPage = lazyWithSkeleton(
+  () => import("./pages/onlineExam/AddTakeExamPage"),
+  "AddTakeExamPage",
+  { skeleton: "form" }
+);
+const PayrollSalaryTemplatePage = lazyWithSkeleton(
+  () => import("./pages/payroll/PayrollSalaryTemplatePage"),
+  "PayrollSalaryTemplatePage",
+  { skeleton: "table", hasAvatar: false }
+);
+const AddSalaryTemplatePage = lazyWithSkeleton(
+  () => import("./pages/payroll/AddSalaryTemplatePage"),
+  "AddSalaryTemplatePage",
+  { skeleton: "form" }
+);
+const PayrollHourlyTemplatePage = lazyWithSkeleton(
+  () => import("./pages/payroll/PayrollHourlyTemplatePage"),
+  "PayrollHourlyTemplatePage",
+  { skeleton: "table", hasAvatar: false }
+);
+const AddHourlyTemplatePage = lazyWithSkeleton(
+  () => import("./pages/payroll/AddHourlyTemplatePage"),
+  "AddHourlyTemplatePage",
+  { skeleton: "form" }
+);
+const PayrollManageSalaryPage = lazyWithSkeleton(
+  () => import("./pages/payroll/PayrollManageSalaryPage"),
+  "PayrollManageSalaryPage",
+  { skeleton: "table", hasAvatar: false }
+);
+const PayrollMakePaymentsPage = lazyWithSkeleton(
+  () => import("./pages/payroll/PayrollMakePaymentsPage"),
+  "PayrollMakePaymentsPage",
+  { skeleton: "table", hasAvatar: false }
+);
+const PayrollOvertimePage = lazyWithSkeleton(
+  () => import("./pages/payroll/PayrollOvertimePage"),
+  "PayrollOvertimePage",
+  { skeleton: "table", hasAvatar: false }
+);
+const AddOvertimePage = lazyWithSkeleton(
+  () => import("./pages/payroll/AddOvertimePage"),
+  "AddOvertimePage",
+  { skeleton: "form" }
+);
+const UnderConstructionPage = lazyWithSkeleton(
+  () => import("./pages/common/UnderConstructionPage"),
+  "UnderConstructionPage",
+  { skeleton: "module" }
+);
+const SchoolSettingsPage = lazyWithSkeleton(
+  () => import("./pages/settings/SchoolSettingsPage"),
+  "SchoolSettingsPage",
+  { skeleton: "settings" }
+);
+const UsersPermissionPage = lazyWithSkeleton(
+  () => import("./pages/settings/UsersPermissionPage"),
+  "UsersPermissionPage",
+  { skeleton: "settings" }
+);
+const MessageMailPage = lazyWithSkeleton(
+  () => import("./pages/settings/MessageMailPage"),
+  "MessageMailPage",
+  { skeleton: "settings" }
+);
+const ProductLicensePage = lazyWithSkeleton(
+  () => import("./pages/settings/ProductLicensePage"),
+  "ProductLicensePage",
+  { skeleton: "settings" }
+);
+const SettingsMainPage = lazyWithSkeleton(
+  () => import("./pages/settings/SettingsMainPage"),
+  "SettingsMainPage",
+  { skeleton: "settings" }
+);
+const AccountFeeTypesPage = lazyWithSkeleton(
+  () => import("./pages/accounts/AccountFeeTypesPage"),
+  "AccountFeeTypesPage",
+  { skeleton: "table", hasAvatar: false }
+);
+const AccountInvoicePage = lazyWithSkeleton(
+  () => import("./pages/accounts/AccountInvoicePage"),
+  "AccountInvoicePage",
+  { skeleton: "table", hasAvatar: false }
+);
+const AccountGlobalPaymentPage = lazyWithSkeleton(
+  () => import("./pages/accounts/AccountGlobalPaymentPage"),
+  "AccountGlobalPaymentPage",
+  { skeleton: "form" }
+);
+const AccountExpensePage = lazyWithSkeleton(
+  () => import("./pages/accounts/AccountExpensePage"),
+  "AccountExpensePage",
+  { skeleton: "table", titleKey: "School Expense & Vendor Management", iconName: "fa-money", hasAvatar: false }
+);
+const AccountIncomePage = lazyWithSkeleton(
+  () => import("./pages/accounts/AccountIncomePage"),
+  "AccountIncomePage",
+  { skeleton: "table", hasAvatar: false }
+);
+const AccountPaymentHistoryPage = lazyWithSkeleton(
+  () => import("./pages/accounts/AccountPaymentHistoryPage"),
+  "AccountPaymentHistoryPage",
+  { skeleton: "table", hasAvatar: false }
+);
+const FeeDashboard = lazyWithSkeleton(
+  () => import("./pages/fee/FeeDashboard"),
+  "default",
+  { skeleton: "table", titleKey: "Fee Dashboard", iconName: "fa-money", hasAvatar: true }
+);
+const FeeViewPage = lazyWithSkeleton(
+  () => import("./pages/fee/FeeViewPage"),
+  "default",
+  { skeleton: "detail" }
+);
+const FeeCollectPage = lazyWithSkeleton(
+  () => import("./pages/fee/FeeCollectPage"),
+  "default",
+  { skeleton: "form" }
+);
+const FeeReceiptsPage = lazyWithSkeleton(
+  () => import("./pages/fee/FeeReceiptsPage"),
+  "default",
+  { skeleton: "table", hasAvatar: false }
+);
 
 function App() {
   return (

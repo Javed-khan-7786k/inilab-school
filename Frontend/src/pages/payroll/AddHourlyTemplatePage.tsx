@@ -9,8 +9,9 @@ import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { Spinner } from '../../components/ui/Spinner';
 import { dataService } from '../../services/dataService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export const AddHourlyTemplatePage: React.FC = () => {
+const AddHourlyTemplatePageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const { id } = useParams<{ id: string }>();
   const isEditMode = !!id;
   const { t } = useLanguage();
@@ -96,8 +97,12 @@ export const AddHourlyTemplatePage: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-          <Spinner size="lg" />
+        <PageHeaderBar
+          titleKey={isEditMode ? 'Edit Hourly Template' : 'Add Hourly Template'}
+          iconName="fa-clock-o"
+        />
+        <div className="p-[20px] bg-bodyBg">
+          {PageSkeletonInline ? <PageSkeletonInline /> : null}
         </div>
       </DashboardLayout>
     );
@@ -194,3 +199,10 @@ export const AddHourlyTemplatePage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const AddHourlyTemplatePage = withPageLoader(AddHourlyTemplatePageBase, {
+  skeleton: 'form',
+  titleKey: 'Hourly Template',
+  iconName: 'fa-clock-o',
+  displayName: 'AddHourlyTemplatePage',
+});

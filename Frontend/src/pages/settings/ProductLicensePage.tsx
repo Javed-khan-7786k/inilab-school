@@ -5,8 +5,9 @@ import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { Icon } from "../../components/ui/Icon";
 import { useLanguage } from "../../context/LanguageContext";
+import { withPageLoader } from "../../hoc";
 
-export function ProductLicensePage() {
+function ProductLicensePageBase() {
   const { t } = useLanguage();
   const [licenseData, setLicenseData] = useState({
     licenseKey: "INILAB-SCHOOL-PRO-2026-9988-7766-5544",
@@ -135,3 +136,10 @@ export function ProductLicensePage() {
     </DashboardLayout>
   );
 }
+
+export const ProductLicensePage = withPageLoader(ProductLicensePageBase, {
+  skeleton: "settings",
+  titleKey: "Product License",
+  iconName: "fa-certificate",
+  displayName: "ProductLicensePage",
+});

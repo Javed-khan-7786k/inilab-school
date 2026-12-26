@@ -1,33 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GenericTablePage } from '../../components/common/GenericTablePage';
 import type { Column } from '../../components/common/GenericTablePage';
 import type { AssignmentItem } from '../../types';
 import { dataService } from '../../services/dataService';
-import { useApi } from '../../hooks/useApi';
-import { Spinner } from '../../components/ui/Spinner';
-import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { authService } from '../../services/authService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export function AcademicAssignmentsPage() {
+function AcademicAssignmentsPageBase({
+  pageData: assignments,
+  refetchPage,
+}: WithPageLoaderInjectedProps<AssignmentItem[]>) {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   const userRole = authService.getUserRole();
   const isAuthorized = userRole === 'Admin' || userRole === 'Principal';
-
-  const { data: assignments, loading, error, execute: fetchAssignments } = useApi<AssignmentItem[], []>(
-    () => dataService.getAssignments(),
-    true,
-    []
-  );
-
-  useEffect(() => {
-    fetchAssignments();
-  }, [fetchAssignments]);
 
   const showToast = (message: string, type: 'success' | 'error') => {
     setToast({ message, type });
@@ -39,7 +30,7 @@ export function AcademicAssignmentsPage() {
     try {
       await dataService.deleteAssignment(item.id);
       showToast(t('Assignment deleted successfully'), 'success');
-      fetchAssignments();
+      void refetchPage?.();
     } catch (err: any) {
       showToast(err.message || t('Error deleting assignment'), 'error');
     }
@@ -126,22 +117,6 @@ export function AcademicAssignmentsPage() {
     return matchesSearch && matchesClass;
   };
 
-  if (loading && (!assignments || assignments.length === 0)) {
-    return (
-      <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-        <Spinner size="lg" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <ErrorMessage message={error} onRetry={fetchAssignments} />
-      </div>
-    );
-  }
-
   return (
     <>
       <GenericTablePage<AssignmentItem>
@@ -167,3 +142,17 @@ export function AcademicAssignmentsPage() {
     </>
   );
 }
+
+export const AcademicAssignmentsPage = withPageLoader<
+  WithPageLoaderInjectedProps<AssignmentItem[]>,
+  AssignmentItem[]
+>(AcademicAssignmentsPageBase, {
+  skeleton: 'table',
+  titleKey: 'Assignment',
+  iconName: 'fa-tasks',
+  hasAvatar: false,
+  columns: 8,
+  fetchData: () => dataService.getAssignments(),
+  errorFallback: 'Failed to load assignments',
+  displayName: 'AcademicAssignmentsPage',
+});

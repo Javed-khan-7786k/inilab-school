@@ -63,9 +63,9 @@ export function ProfileCard({ name, role, avatarUrl, details }: ProfileCardProps
               className={`flex items-center px-[15px] py-[12px]${index < details.length - 1 ? " border-b border-[#f0f0f0]" : ""
                 }`}
             >
-              <Icon name={detail.icon} className="w-[20px] text-[14px] text-iconred mr-[10px]" />
-              <span className="w-[90px] text-left text-[13px] text-muted">{t(detail.label)}</span>
-              <span className="text-[13px] text-muted flex-1 break-all">{displayValue}</span>
+              <Icon name={detail.icon} className="w-[20px] shrink-0 text-[14px] text-iconred mr-[10px]" />
+              <span className="w-[82px] sm:w-[90px] shrink-0 text-left text-[13px] text-muted">{t(detail.label)}</span>
+              <span className="text-[13px] text-muted min-w-0 flex-1 break-all">{displayValue}</span>
             </div>
           );
         })}

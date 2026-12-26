@@ -6,8 +6,9 @@ import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
 import { Icon } from "../../components/ui/Icon";
 import { useLanguage } from "../../context/LanguageContext";
+import { withPageLoader } from "../../hoc";
 
-export function MessageMailPage() {
+function MessageMailPageBase() {
   const { t } = useLanguage();
 
   const [smsGateway, setSmsGateway] = useState({
@@ -78,8 +79,8 @@ export function MessageMailPage() {
 
         {/* Modal */}
         {showTestModal && (
-          <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-            <div className="bg-white rounded p-6 border border-[#e7eaec] max-w-md w-full space-y-4 shadow-xl">
+          <div className="fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+            <div className="bg-white rounded p-4 sm:p-6 border border-[#e7eaec] max-w-md w-full max-h-[90vh] supports-[height:90dvh]:max-h-[90dvh] overflow-y-auto space-y-4 shadow-xl">
               <div className="flex items-center justify-between border-b border-[#e7eaec] pb-3">
                 <h3 className="text-sm font-bold text-dark flex items-center gap-2">
                   <Icon name="fa-paper-plane" className="text-teal" />
@@ -254,3 +255,10 @@ export function MessageMailPage() {
     </DashboardLayout>
   );
 }
+
+export const MessageMailPage = withPageLoader(MessageMailPageBase, {
+  skeleton: "settings",
+  titleKey: "Message & Mail Settings",
+  iconName: "fa-envelope",
+  displayName: "MessageMailPage",
+});

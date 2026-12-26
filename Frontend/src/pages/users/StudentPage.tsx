@@ -1,33 +1,24 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GenericTablePage } from '../../components/common/GenericTablePage';
 import type { Column } from '../../components/common/GenericTablePage';
 import type { StudentListItem } from '../../types';
 import { dataService } from '../../services/dataService';
 import { studentApi } from '../../services/api/studentApi';
-import { useApi } from '../../hooks/useApi';
-import { Spinner } from '../../components/ui/Spinner';
-import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { getPhotoUrl, handleImageError } from '../../Utils/image';
 import { authService } from '../../services/authService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export const StudentPage: React.FC = () => {
+const StudentPageBase: React.FC<WithPageLoaderInjectedProps<StudentListItem[]>> = ({
+  pageData: students,
+  refetchPage,
+}) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const isAdmin = authService.getUserRole() === 'Admin';
-
-  const { data: students, loading, error, execute: fetchStudents } = useApi<StudentListItem[], []>(
-    () => dataService.getAdmittedStudents(),
-    true,
-    []
-  );
-
-  useEffect(() => {
-    fetchStudents();
-  }, [fetchStudents]);
 
   const showToast = (message: string, type: 'success' | 'error') => {
     setToast({ message, type });
@@ -39,7 +30,7 @@ export const StudentPage: React.FC = () => {
     try {
       await studentApi.delete(item.rawId);
       showToast(t('Record deleted successfully'), 'success');
-      fetchStudents();
+      void refetchPage?.();
     } catch (err: any) {
       showToast(err.message || t('Error deleting record'), 'error');
     }
@@ -129,22 +120,6 @@ export const StudentPage: React.FC = () => {
     return Boolean(matchesClass && matchesSearch);
   };
 
-  if (loading && (!students || students.length === 0)) {
-    return (
-      <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-        <Spinner size="lg" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <ErrorMessage message={error} onRetry={fetchStudents} />
-      </div>
-    );
-  }
-
   return (
     <>
       <GenericTablePage<StudentListItem>
@@ -155,7 +130,9 @@ export const StudentPage: React.FC = () => {
         filterFn={filterFn}
         showClassFilter={true}
         importEntity="students"
-        onImportSuccess={fetchStudents}
+        onImportSuccess={() => {
+          void refetchPage?.();
+        }}
         onAddClick={() => navigate('/dashboard/enquiry/new?from=admin-student')}
       />
 
@@ -172,3 +149,17 @@ export const StudentPage: React.FC = () => {
     </>
   );
 };
+
+export const StudentPage = withPageLoader<
+  WithPageLoaderInjectedProps<StudentListItem[]>,
+  StudentListItem[]
+>(StudentPageBase, {
+  skeleton: 'table',
+  titleKey: 'Student',
+  iconName: 'fa-user',
+  hasAvatar: true,
+  columns: 8,
+  fetchData: () => dataService.getAdmittedStudents(),
+  errorFallback: 'Failed to load students',
+  displayName: 'StudentPage',
+});

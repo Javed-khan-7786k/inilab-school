@@ -1,13 +1,20 @@
-﻿import React from 'react';
-import { DashboardLayout } from '../../components/layout/DashboardLayout';
+import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { withPageLoader } from "../../hoc";
 
-export function AssetManagementAssetAssignmentsPage() {
+function AssetManagementAssetAssignmentsPageBase() {
   return (
     <DashboardLayout>
       <div className="p-6">
-        <h1 className="text-2xl font-bold">{ "Asset Assignments" }</h1>
+        <h1 className="text-2xl font-bold">Asset Assignments</h1>
         <p className="mt-4 text-gray-600">This page is under construction.</p>
       </div>
     </DashboardLayout>
   );
 }
+
+export const AssetManagementAssetAssignmentsPage = withPageLoader(AssetManagementAssetAssignmentsPageBase, {
+  skeleton: "module",
+  titleKey: "Asset Assignments",
+  iconName: "fa-wrench",
+  displayName: "AssetManagementAssetAssignmentsPage",
+});

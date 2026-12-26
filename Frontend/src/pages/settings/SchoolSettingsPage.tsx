@@ -15,6 +15,7 @@ import {
   STREAM_STORAGE_KEY,
   CLASS_STREAM_STORAGE_KEY,
 } from "../../Utils/streamService";
+import { withPageLoader } from "../../hoc";
 
 type SubTab = "profile" | "session" | "class-section" | "subject" | "stream";
 
@@ -56,7 +57,7 @@ interface StreamOption {
   description: string;
 }
 
-export function SchoolSettingsPage({ initialTab = "profile" }: { initialTab?: SubTab }) {
+function SchoolSettingsPageBase({ initialTab = "profile" }: { initialTab?: SubTab }) {
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<SubTab>(initialTab);
 
@@ -928,3 +929,13 @@ const handleAddCustomStream = (e: React.FormEvent) => {
     </DashboardLayout>
   );
 }
+
+export const SchoolSettingsPage = withPageLoader<{ initialTab?: SubTab }>(
+  SchoolSettingsPageBase,
+  {
+    skeleton: "settings",
+    titleKey: "School Settings",
+    iconName: "fa-university",
+    displayName: "SchoolSettingsPage",
+  }
+);

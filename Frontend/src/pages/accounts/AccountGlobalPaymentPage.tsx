@@ -7,10 +7,11 @@ import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
 import { Spinner } from "../../components/ui/Spinner";
 import { dataService } from "../../services/dataService";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 import { useLanguage } from "../../context/LanguageContext";
 import type { StudentFeeSearchResult, FeeReceipt } from "../../types";
 
-export function AccountGlobalPaymentPage() {
+function AccountGlobalPaymentPageBase({ PageSkeletonInline }: WithPageLoaderInjectedProps) {
   const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState("");
   const [searching, setSearching] = useState(false);
@@ -149,9 +150,7 @@ export function AccountGlobalPaymentPage() {
               </form>
 
               {searching ? (
-                <div className="p-6 text-center">
-                  <Spinner size="md" />
-                </div>
+                PageSkeletonInline ? <PageSkeletonInline variant="table" rows={4} columns={3} hasAvatar={false} /> : null
               ) : (
                 <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
                   {students.map((st) => (
@@ -345,3 +344,10 @@ export function AccountGlobalPaymentPage() {
     </DashboardLayout>
   );
 }
+
+export const AccountGlobalPaymentPage = withPageLoader(AccountGlobalPaymentPageBase, {
+  skeleton: "form",
+  titleKey: "Global Payment",
+  iconName: "fa-credit-card",
+  displayName: "AccountGlobalPaymentPage",
+});

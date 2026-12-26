@@ -17,8 +17,8 @@ export const DashboardHeaderBar: React.FC<DashboardHeaderBarProps> = ({ roleName
   return (
     <div className="mb-4 bg-white p-4 rounded-lg shadow-sm border border-brdr flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
       <div>
-        <h2 className="text-lg font-bold text-dark flex items-center gap-2">
-          <Icon name="fa-laptop" className="text-teal" />
+        <h2 className="text-base sm:text-lg font-bold text-dark flex items-center gap-2">
+          <Icon name="fa-laptop" className="text-teal shrink-0" />
           <span>{t(`${roleName} Overview`)}</span>
         </h2>
         <p className="text-xs text-muted mt-0.5">
@@ -27,7 +27,7 @@ export const DashboardHeaderBar: React.FC<DashboardHeaderBarProps> = ({ roleName
       </div>
 
      { Role &&(
-      <div className="flex items-center gap-2 w-full sm:w-auto justify-start sm:justify-end">
+      <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-start sm:justify-end">
         <Button
           variant="success"
           onClick={() => navigate("/dashboard/enquiry/new")}

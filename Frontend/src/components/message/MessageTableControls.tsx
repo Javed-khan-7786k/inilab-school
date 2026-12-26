@@ -32,13 +32,13 @@ export const MessageTableControls: React.FC<MessageTableControlsProps> = ({
         <span className="text-sm text-[#676a6c]">{t("records per page")}</span>
       </div>
 
-      <div className="flex items-center gap-2">
-        <label className="text-sm text-[#676a6c]">{t("Search")}:</label>
+      <div className="flex items-center gap-2 w-full sm:w-auto">
+        <label className="text-sm text-[#676a6c] shrink-0">{t("Search")}:</label>
         <input
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-accent bg-white text-dark shadow-sm"
+          className="border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-accent bg-white text-dark shadow-sm flex-1 sm:flex-none sm:w-52 min-w-0"
         />
       </div>
     </div>

@@ -1,4 +1,4 @@
-﻿/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/set-state-in-effect */
+/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/set-state-in-effect */
 import React, { useEffect, useState, useRef } from 'react';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { useLanguage } from '../../context/LanguageContext';
@@ -10,9 +10,9 @@ import { useSearchAndFilter } from '../../hooks/useSearchAndFilter';
 import { useModal } from '../../hooks/useModal';
 import { dataService } from '../../services/dataService';
 import type { HolidayItem } from '../../types';
-import { Spinner } from '../../components/ui/Spinner';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import apiClient from '../../services/api/apiClient';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 import {
   type ExportColumn,
   handleCopyToClipboard,
@@ -22,7 +22,7 @@ import {
 } from '../../Utils/exportService';
 import { exportPdf } from '../../Utils/exportPdfwithoutImage';
 
-export const HolidayPage: React.FC = () => {
+const HolidayPageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const { t } = useLanguage();
   const holidayModal = useModal<HolidayItem>();
   const [holidays, setHolidays] = useState<HolidayItem[]>([]);
@@ -181,7 +181,7 @@ export const HolidayPage: React.FC = () => {
           )}
 
           {loading && holidays.length === 0 ? (
-            <Spinner size="lg" />
+            PageSkeletonInline ? <PageSkeletonInline /> : null
           ) : (
             <div className="border border-[#e7eaec] rounded-[3px] overflow-hidden">
               <div className="bg-[#f8f9fa] border-b border-[#e7eaec] px-[15px] py-[10px] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 select-none">
@@ -345,3 +345,12 @@ export const HolidayPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const HolidayPage = withPageLoader(HolidayPageBase, {
+  skeleton: 'table',
+  titleKey: 'Holiday',
+  iconName: 'fa-calendar-o',
+  hasAvatar: false,
+  columns: 5,
+  displayName: 'HolidayPage',
+});

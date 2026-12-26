@@ -12,8 +12,8 @@ import { useSearchAndFilter } from '../../hooks/useSearchAndFilter';
 import { useModal } from '../../hooks/useModal';
 import { dataService } from '../../services/dataService';
 import type { Visitor } from '../../types';
-import { Spinner } from '../../components/ui/Spinner';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
 import {
   type ExportColumn,
@@ -23,7 +23,7 @@ import {
   exportPdfWithImages,
 } from '../../Utils/exportService';
 
-export const VisitorPage: React.FC = () => {
+const VisitorPageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const { t } = useLanguage();
   const visitorModal = useModal<Visitor>();
   const [activeTab, setActiveTab] = useState<'list' | 'add'>('list');
@@ -186,7 +186,7 @@ export const VisitorPage: React.FC = () => {
             </div>
           )}
           {loading && visitors.length === 0 ? (
-            <Spinner size="lg" />
+            PageSkeletonInline ? <PageSkeletonInline /> : null
           ) : activeTab === 'list' ? (
             <div className="border border-[#e7eaec] rounded-[3px] overflow-hidden">
               {/* Toolbar */}
@@ -409,3 +409,12 @@ export const VisitorPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const VisitorPage = withPageLoader(VisitorPageBase, {
+  skeleton: 'table',
+  titleKey: 'Visitor Information',
+  iconName: 'fa-users',
+  hasAvatar: false,
+  columns: 7,
+  displayName: 'VisitorPage',
+});

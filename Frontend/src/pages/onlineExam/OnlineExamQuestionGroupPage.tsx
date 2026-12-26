@@ -9,8 +9,8 @@ import { Button } from '../../components/ui/Button';
 import { useSearchAndFilter } from '../../hooks/useSearchAndFilter';
 import { dataService } from '../../services/dataService';
 import type { QuestionGroupItem } from '../../types';
-import { Spinner } from '../../components/ui/Spinner';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 import {
   type ExportColumn,
   handleCopyToClipboard,
@@ -20,7 +20,7 @@ import {
 } from '../../Utils/exportService';
 import { exportPdf } from '../../Utils/exportPdfwithoutImage';
 
-export function OnlineExamQuestionGroupPage() {
+function OnlineExamQuestionGroupPageBase({ PageSkeletonInline }: WithPageLoaderInjectedProps) {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [items, setItems] = useState<QuestionGroupItem[]>([]);
@@ -134,9 +134,7 @@ export function OnlineExamQuestionGroupPage() {
           )}
 
           {loading && items.length === 0 ? (
-            <div className="py-8 flex justify-center">
-              <Spinner size="lg" />
-            </div>
+            PageSkeletonInline ? <PageSkeletonInline /> : null
           ) : (
             <div className="border border-[#e7eaec] rounded-[3px] overflow-hidden">
               {/* Top Action Toolbar */}
@@ -268,3 +266,12 @@ export function OnlineExamQuestionGroupPage() {
     </DashboardLayout>
   );
 }
+
+export const OnlineExamQuestionGroupPage = withPageLoader(OnlineExamQuestionGroupPageBase, {
+  skeleton: 'table',
+  titleKey: 'Question Group',
+  iconName: 'fa-question-circle',
+  hasAvatar: false,
+  columns: 4,
+  displayName: 'OnlineExamQuestionGroupPage',
+});

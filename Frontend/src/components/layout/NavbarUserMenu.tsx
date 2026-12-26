@@ -50,24 +50,25 @@ export function NavbarUserMenu({ name, avatarUrl }: NavbarUserMenuProps) {
       {/* Trigger */}
       <button
         type="button"
+        aria-label="User menu"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="relative flex h-[50px]  cursor-pointer items-center gap-[5px] border-0 bg-transparent px-[12px] text-[16px] text-muted max-md:px-[5px] max-md:text-[0px]"
+        className="relative flex h-[50px] cursor-pointer items-center gap-1.5 border-0 bg-transparent px-2 md:px-[12px] text-[14px] text-muted hover:text-dark transition-colors"
       >
-        <div className="flex h-[35px] w-[35px] items-center justify-center rounded-full text-[12px] text-white max-md:text-[12px]">
+        <div className="flex h-[32px] w-[32px] sm:h-[35px] sm:w-[35px] shrink-0 items-center justify-center overflow-hidden rounded-full border border-brdr bg-teal text-[12px] text-white">
           <img
             src={avatarUrl}
             onError={handleImageError}
-            className="h-full w-full rounded-full border object-cover"
+            className="h-full w-full object-cover"
             alt={name}
           />
         </div>
-        <span>{name}</span>
-        <Icon name="fa-caret-down" className="max-md:text-[12px]" />
+        <span className="hidden md:inline max-w-[140px] truncate text-[15px]">{name}</span>
+        <Icon name="fa-caret-down" className="text-[12px]" />
       </button>
 
       {/* Dropdown */}
       {isOpen && (
-        <div className="absolute text-base rounded-bl-[2px] rounded-br-[4px] overflow-hidden right-0 top-[50px] z-[200] min-w-[160px] w-[250px] bg-white shadow-[0_6px_12px_rgba(0,0,0,.175)]">
+        <div className="absolute text-base rounded-bl-[2px] rounded-br-[4px] overflow-hidden right-0 top-[50px] z-[200] min-w-[160px] w-[240px] sm:w-[250px] max-w-[calc(100vw-1rem)] bg-white shadow-[0_6px_12px_rgba(0,0,0,.175)] border border-[#e7eaec]">
 
           <div className="flex  w-full">
             <button

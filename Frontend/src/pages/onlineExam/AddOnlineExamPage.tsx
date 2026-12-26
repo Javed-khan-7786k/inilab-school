@@ -9,8 +9,9 @@ import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { Spinner } from '../../components/ui/Spinner';
 import { dataService } from '../../services/dataService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export const AddOnlineExamPage: React.FC = () => {
+const AddOnlineExamPageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const { id } = useParams<{ id: string }>();
   const isEditMode = !!id;
   const { t } = useLanguage();
@@ -96,8 +97,12 @@ export const AddOnlineExamPage: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-          <Spinner size="lg" />
+        <PageHeaderBar
+          titleKey={isEditMode ? 'Edit Online Exam' : 'Add Online Exam'}
+          iconName="fa-laptop"
+        />
+        <div className="p-[20px] bg-bodyBg">
+          {PageSkeletonInline ? <PageSkeletonInline /> : null}
         </div>
       </DashboardLayout>
     );
@@ -234,3 +239,10 @@ export const AddOnlineExamPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const AddOnlineExamPage = withPageLoader(AddOnlineExamPageBase, {
+  skeleton: 'form',
+  titleKey: 'Online Exam',
+  iconName: 'fa-laptop',
+  displayName: 'AddOnlineExamPage',
+});

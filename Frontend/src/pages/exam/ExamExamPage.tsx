@@ -1,33 +1,24 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GenericTablePage } from '../../components/common/GenericTablePage';
 import type { Column } from '../../components/common/GenericTablePage';
 import type { ExamItem } from '../../types';
 import { dataService } from '../../services/dataService';
-import { useApi } from '../../hooks/useApi';
-import { Spinner } from '../../components/ui/Spinner';
-import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { authService } from '../../services/authService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export function ExamExamPage() {
+const ExamExamPageBase: React.FC<WithPageLoaderInjectedProps<ExamItem[]>> = ({
+  pageData: exams,
+  refetchPage,
+}) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   const userRole = authService.getUserRole();
   const isAuthorized = userRole === 'Admin' || userRole === 'Principal';
-
-  const { data: exams, loading, error, execute: fetchExams } = useApi<ExamItem[], []>(
-    () => dataService.getExams(),
-    true,
-    []
-  );
-
-  useEffect(() => {
-    fetchExams();
-  }, [fetchExams]);
 
   const showToast = (message: string, type: 'success' | 'error') => {
     setToast({ message, type });
@@ -39,7 +30,7 @@ export function ExamExamPage() {
     try {
       await dataService.deleteExam(item.id);
       showToast(t('Exam deleted successfully'), 'success');
-      fetchExams();
+      void refetchPage?.();
     } catch (err: any) {
       showToast(err.message || t('Error deleting exam'), 'error');
     }
@@ -91,22 +82,6 @@ export function ExamExamPage() {
     );
   };
 
-  if (loading && (!exams || exams.length === 0)) {
-    return (
-      <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-        <Spinner size="lg" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <ErrorMessage message={error} onRetry={fetchExams} />
-      </div>
-    );
-  }
-
   return (
     <>
       <GenericTablePage<ExamItem>
@@ -130,4 +105,18 @@ export function ExamExamPage() {
       )}
     </>
   );
-}
+};
+
+export const ExamExamPage = withPageLoader<
+  WithPageLoaderInjectedProps<ExamItem[]>,
+  ExamItem[]
+>(ExamExamPageBase, {
+  skeleton: 'table',
+  titleKey: 'Exam',
+  iconName: 'fa-pencil',
+  hasAvatar: false,
+  columns: 5,
+  fetchData: () => dataService.getExams(),
+  errorFallback: 'Failed to load exams',
+  displayName: 'ExamExamPage',
+});

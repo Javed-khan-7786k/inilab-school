@@ -9,6 +9,7 @@ import { Icon } from "../../components/ui/Icon";
 import { FeeReceiptModal } from "../../components/fee/FeeReceiptModal";
 import { dataService } from "../../services/dataService";
 import type { StudentFeeSearchResult, FeeReceipt } from "../../types";
+import { withPageLoader } from "../../hoc";
 
 interface FeeItemRow {
   id: string;
@@ -25,7 +26,7 @@ const MONTHS_LIST = [
   "July", "August", "September", "October", "November", "December"
 ];
 
-const FeeCollectPage: React.FC = () => {
+const FeeCollectPageBase: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const paramStudentId = searchParams.get("studentId");
@@ -654,5 +655,12 @@ const FeeCollectPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+const FeeCollectPage = withPageLoader(FeeCollectPageBase, {
+  skeleton: "form",
+  titleKey: "Collect Fee",
+  iconName: "fa-money",
+  displayName: "FeeCollectPage",
+});
 
 export default FeeCollectPage;

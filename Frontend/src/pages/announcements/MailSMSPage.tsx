@@ -11,8 +11,8 @@ import { useSearchAndFilter } from '../../hooks/useSearchAndFilter';
 import { useModal } from '../../hooks/useModal';
 import { dataService } from '../../services/dataService';
 import type { MailSMSItem } from '../../types';
-import { Spinner } from '../../components/ui/Spinner';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 import {
   type ExportColumn,
   handleCopyToClipboard,
@@ -22,7 +22,7 @@ import {
 } from '../../Utils/exportService';
 import { exportPdf } from '../../Utils/exportPdfwithoutImage';
 
-export function MailSMSPage() {
+function MailSMSPageBase({ PageSkeletonInline }: WithPageLoaderInjectedProps) {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const viewModal = useModal<MailSMSItem>();
@@ -145,9 +145,7 @@ export function MailSMSPage() {
           )}
 
           {loading && items.length === 0 ? (
-            <div className="py-8 flex justify-center">
-              <Spinner size="lg" />
-            </div>
+            PageSkeletonInline ? <PageSkeletonInline /> : null
           ) : (
             <div className="border border-[#e7eaec] rounded-[3px] overflow-hidden">
               {/* Top Controls Bar */}
@@ -363,3 +361,13 @@ export function MailSMSPage() {
     </DashboardLayout>
   );
 }
+
+export const MailSMSPage = withPageLoader(MailSMSPageBase, {
+  skeleton: 'table',
+  titleKey: 'Mail / SMS',
+  iconName: 'fa-paper-plane',
+  breadcrumbLabel: 'Mail / SMS',
+  hasAvatar: false,
+  columns: 6,
+  displayName: 'MailSMSPage',
+});

@@ -1,33 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GenericTablePage } from '../../components/common/GenericTablePage';
 import type { Column } from '../../components/common/GenericTablePage';
 import type { SubjectItem } from '../../types';
 import { dataService } from '../../services/dataService';
-import { useApi } from '../../hooks/useApi';
-import { Spinner } from '../../components/ui/Spinner';
-import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { authService } from '../../services/authService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export function AcademicSubjectPage() {
+function AcademicSubjectPageBase({
+  pageData: subjects,
+  refetchPage,
+}: WithPageLoaderInjectedProps<SubjectItem[]>) {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   const userRole = authService.getUserRole();
   const isAuthorized = userRole === 'Admin' || userRole === 'Principal';
-
-  const { data: subjects, loading, error, execute: fetchSubjects } = useApi<SubjectItem[], []>(
-    () => dataService.getSubjects(),
-    true,
-    []
-  );
-
-  useEffect(() => {
-    fetchSubjects();
-  }, [fetchSubjects]);
 
   const showToast = (message: string, type: 'success' | 'error') => {
     setToast({ message, type });
@@ -39,7 +30,7 @@ export function AcademicSubjectPage() {
     try {
       await dataService.deleteSubject(item.id);
       showToast(t('Subject deleted successfully'), 'success');
-      fetchSubjects();
+      void refetchPage?.();
     } catch (err: any) {
       showToast(err.message || t('Error deleting subject'), 'error');
     }
@@ -103,22 +94,6 @@ export function AcademicSubjectPage() {
     return matchesSearch && matchesClass;
   };
 
-  if (loading && (!subjects || subjects.length === 0)) {
-    return (
-      <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-        <Spinner size="lg" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <ErrorMessage message={error} onRetry={fetchSubjects} />
-      </div>
-    );
-  }
-
   return (
     <>
       <GenericTablePage<SubjectItem>
@@ -144,3 +119,17 @@ export function AcademicSubjectPage() {
     </>
   );
 }
+
+export const AcademicSubjectPage = withPageLoader<
+  WithPageLoaderInjectedProps<SubjectItem[]>,
+  SubjectItem[]
+>(AcademicSubjectPageBase, {
+  skeleton: 'table',
+  titleKey: 'Subject',
+  iconName: 'fa-book',
+  hasAvatar: false,
+  columns: 8,
+  fetchData: () => dataService.getSubjects(),
+  errorFallback: 'Failed to load subjects',
+  displayName: 'AcademicSubjectPage',
+});

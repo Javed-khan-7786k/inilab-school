@@ -6,6 +6,7 @@ import { ProductLicensePage } from "./ProductLicensePage";
 import { Icon } from "../../components/ui/Icon";
 import { useLanguage } from "../../context/LanguageContext";
 import { authService } from "../../services/authService";
+import { withPageLoader } from "../../hoc";
 
 export type SettingsModuleTab =
   | "school"
@@ -13,7 +14,7 @@ export type SettingsModuleTab =
   | "message-mail"
   | "product-license";
 
-export function SettingsMainPage({ defaultModule = "school" }: { defaultModule?: SettingsModuleTab }) {
+function SettingsMainPageBase({ defaultModule = "school" }: { defaultModule?: SettingsModuleTab }) {
   const { t } = useLanguage();
   const [activeModule, setActiveModule] = useState<SettingsModuleTab>(defaultModule);
 
@@ -104,3 +105,14 @@ export function SettingsMainPage({ defaultModule = "school" }: { defaultModule?:
     </div>
   );
 }
+
+export const SettingsMainPage = withPageLoader<{ defaultModule?: SettingsModuleTab }>(
+  SettingsMainPageBase,
+  {
+    skeleton: "settings",
+    titleKey: "Settings",
+    iconName: "fa-cogs",
+    minLoadingMs: 0,
+    displayName: "SettingsMainPage",
+  }
+);

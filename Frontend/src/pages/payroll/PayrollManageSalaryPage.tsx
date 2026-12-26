@@ -8,8 +8,8 @@ import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
 import { Modal } from "../../components/ui/Modal";
-import { Spinner } from "../../components/ui/Spinner";
 import { dataService } from "../../services/dataService";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 import { authService } from "../../services/authService";
 import type { StaffSalaryItem, SalaryStructure, PayrollPaymentItem } from "../../types";
 import { numberToIndianWords } from "../../Utils/numberToWords";
@@ -33,7 +33,7 @@ const YEARS_LIST = [
   (CURRENT_YEAR + 1).toString(),
 ];
 
-export function PayrollManageSalaryPage() {
+function PayrollManageSalaryPageBase({ PageSkeletonInline }: WithPageLoaderInjectedProps) {
   const { t } = useLanguage();
   const { showToast } = useAlert();
 
@@ -457,9 +457,7 @@ export function PayrollManageSalaryPage() {
             </div>
           </div>
           {loading ? (
-            <div className="p-12 text-center">
-              <Spinner size="lg" />
-            </div>
+            PageSkeletonInline ? <PageSkeletonInline rows={8} columns={8} hasAvatar={false} /> : null
           ) : filteredStaff.length === 0 ? (
             <div className="p-12 text-center text-gray-500 italic">
               {t("No staff records found.")}
@@ -970,7 +968,7 @@ export function PayrollManageSalaryPage() {
               </div>
 
               {/* Signatures */}
-              <div className="pt-6 border-t border-slate-300 grid grid-cols-3 gap-4 text-center text-xs text-slate-600">
+              <div className="pt-6 border-t border-slate-300 grid grid-cols-1 xs:grid-cols-3 gap-4 text-center text-xs text-slate-600">
                 <div>
                   <div className="border-t border-slate-400 pt-1 font-semibold text-[10px]">{t("Prepared by (Accountant)")}</div>
                 </div>
@@ -988,3 +986,12 @@ export function PayrollManageSalaryPage() {
     </DashboardLayout>
   );
 }
+
+export const PayrollManageSalaryPage = withPageLoader(PayrollManageSalaryPageBase, {
+  skeleton: "table",
+  titleKey: "Manage Salary",
+  iconName: "fa-money",
+  hasAvatar: false,
+  columns: 8,
+  displayName: "PayrollManageSalaryPage",
+});

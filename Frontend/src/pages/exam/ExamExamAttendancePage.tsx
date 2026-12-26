@@ -5,10 +5,10 @@ import { PageHeaderBar } from "../../components/common/PageHeaderBar";
 import { Select } from "../../components/ui/Select";
 import { Button } from "../../components/ui/Button";
 import { Icon } from "../../components/ui/Icon";
-import { Spinner } from "../../components/ui/Spinner";
 import { dataService } from "../../services/dataService";
 import { useLanguage } from "../../context/LanguageContext";
 import type { ExamItem, ClassItem, SectionItem, SubjectItem, ExamAttendanceItem } from "../../types";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 
 import {
   type ExportColumn,
@@ -18,7 +18,7 @@ import {
   exportPdfWithImages,
 } from "../../Utils/exportService";
 
-export function ExamExamAttendancePage() {
+function ExamExamAttendancePageBase({ PageSkeletonInline }: WithPageLoaderInjectedProps) {
   const navigate = useNavigate();
   const { t } = useLanguage();
 
@@ -308,9 +308,7 @@ export function ExamExamAttendancePage() {
           </div>
 
           {loading ? (
-            <div className="p-12 text-center">
-              <Spinner size="lg" />
-            </div>
+            PageSkeletonInline ? <PageSkeletonInline /> : null
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-[13px]">
@@ -409,3 +407,10 @@ export function ExamExamAttendancePage() {
     </DashboardLayout>
   );
 }
+
+export const ExamExamAttendancePage = withPageLoader(ExamExamAttendancePageBase, {
+  skeleton: "attendance",
+  titleKey: "Exam Attendance",
+  iconName: "fa-check-square-o",
+  displayName: "ExamExamAttendancePage",
+});

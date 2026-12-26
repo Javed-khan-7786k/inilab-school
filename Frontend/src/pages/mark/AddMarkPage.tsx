@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { PageHeaderBar } from "../../components/common/PageHeaderBar";
@@ -13,8 +13,9 @@ import { Spinner } from "../../components/ui/Spinner";
 import { dataService } from "../../services/dataService";
 import { useLanguage } from "../../context/LanguageContext";
 import type { ExamItem, ClassItem, SectionItem, SubjectItem, MarkItem } from "../../types";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 
-export const AddMarkPage: React.FC = () => {
+const AddMarkPageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
 
@@ -393,9 +394,7 @@ export const AddMarkPage: React.FC = () => {
             </div>
 
             {loading ? (
-              <div className="p-8 text-center">
-                <Spinner size="lg" />
-              </div>
+              PageSkeletonInline ? <PageSkeletonInline variant="table" rows={6} columns={6} hasAvatar={false} /> : null
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-[13px]">
@@ -520,3 +519,10 @@ export const AddMarkPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const AddMarkPage = withPageLoader(AddMarkPageBase, {
+  skeleton: "form",
+  titleKey: "Add Mark",
+  iconName: "fa-flask",
+  displayName: "AddMarkPage",
+});

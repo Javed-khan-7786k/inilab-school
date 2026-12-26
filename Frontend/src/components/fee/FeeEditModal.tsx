@@ -77,8 +77,8 @@ export const FeeEditModal: React.FC<FeeEditModalProps> = ({
       title="Edit Fee Payment"
       maxWidthClass="max-w-4xl"
     >
-      <form onSubmit={handleSubmit} className="p-5">
-        <div className="mb-6 bg-gray-50 p-4 rounded border border-gray-200">
+      <form onSubmit={handleSubmit} className="p-4 sm:p-5">
+        <div className="mb-6 bg-gray-50 p-3 sm:p-4 rounded border border-gray-200">
           <h3 className="font-semibold text-gray-700 text-sm mb-2">Student Information</h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
             <div>
@@ -101,8 +101,8 @@ export const FeeEditModal: React.FC<FeeEditModalProps> = ({
         </div>
 
         <h3 className="font-semibold text-gray-700 text-sm mb-3">Update Monthly Payments</h3>
-        <div className="max-h-[300px] overflow-y-auto pr-2 border border-gray-200 rounded">
-          <table className="w-full text-left text-sm">
+        <div className="max-h-[300px] overflow-auto pr-1 sm:pr-2 border border-gray-200 rounded">
+          <table className="w-full min-w-[440px] text-left text-sm">
             <thead className="sticky top-0 bg-gray-100 shadow-sm">
               <tr>
                 <th className="p-2 font-semibold">Month</th>
@@ -133,7 +133,7 @@ export const FeeEditModal: React.FC<FeeEditModalProps> = ({
           </table>
         </div>
 
-        <div className="mt-4 bg-gray-100 p-3 rounded flex justify-end gap-6 text-sm">
+        <div className="mt-4 bg-gray-100 p-3 rounded flex flex-wrap justify-between sm:justify-end gap-3 sm:gap-6 text-sm">
           <div>
             <span className="text-gray-500 font-semibold mr-2">Total Fee:</span>
             <span className="font-bold">₹{formData.totalFee}</span>

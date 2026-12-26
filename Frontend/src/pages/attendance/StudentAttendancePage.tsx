@@ -8,6 +8,7 @@ import { PageHeaderBar } from "../../components/common/PageHeaderBar";
 import { Button } from "../../components/ui/Button";
 import { Spinner } from "../../components/ui/Spinner";
 import { ErrorMessage } from "../../components/ui/ErrorMessage";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 import { studentApi } from "../../services/api/studentApi";
 import { attendanceApi } from "../../services/api/attendanceApi";
 import { dataService } from "../../services/dataService";
@@ -21,7 +22,7 @@ import {
   exportPdfWithImages,
 } from "../../Utils/exportService";
 
-export const StudentAttendancePage: React.FC = () => {
+const StudentAttendancePageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const { t } = useLanguage();
   const navigate = useNavigate();
 
@@ -256,9 +257,7 @@ export const StudentAttendancePage: React.FC = () => {
 
         {/* Main Content Body */}
         {loading ? (
-          <div className="bg-white p-12 rounded-lg shadow-sm border border-[#e7eaec] flex items-center justify-center">
-            <Spinner size="lg" />
-          </div>
+          PageSkeletonInline ? <PageSkeletonInline /> : null
         ) : error ? (
           <ErrorMessage message={error} onRetry={() => loadDataForDate(selectedDate)} />
         ) : (
@@ -431,3 +430,11 @@ export const StudentAttendancePage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const StudentAttendancePage = withPageLoader(StudentAttendancePageBase, {
+  skeleton: "attendance",
+  titleKey: "Student Attendance",
+  iconName: "fa-user-secret",
+  rows: 8,
+  displayName: "StudentAttendancePage",
+});

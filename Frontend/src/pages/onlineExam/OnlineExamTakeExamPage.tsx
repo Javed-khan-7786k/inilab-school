@@ -11,8 +11,8 @@ import { useSearchAndFilter } from '../../hooks/useSearchAndFilter';
 import { useModal } from '../../hooks/useModal';
 import { dataService } from '../../services/dataService';
 import type { TakeExamItem } from '../../types';
-import { Spinner } from '../../components/ui/Spinner';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 import {
   type ExportColumn,
   handleCopyToClipboard,
@@ -22,7 +22,7 @@ import {
 } from '../../Utils/exportService';
 import { exportPdf } from '../../Utils/exportPdfwithoutImage';
 
-export function OnlineExamTakeExamPage() {
+function OnlineExamTakeExamPageBase({ PageSkeletonInline }: WithPageLoaderInjectedProps) {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const viewModal = useModal<TakeExamItem>();
@@ -143,9 +143,7 @@ export function OnlineExamTakeExamPage() {
           )}
 
           {loading && items.length === 0 ? (
-            <div className="py-8 flex justify-center">
-              <Spinner size="lg" />
-            </div>
+            PageSkeletonInline ? <PageSkeletonInline /> : null
           ) : (
             <div className="border border-[#e7eaec] rounded-[3px] overflow-hidden">
               {/* Top Action Toolbar */}
@@ -334,3 +332,12 @@ export function OnlineExamTakeExamPage() {
     </DashboardLayout>
   );
 }
+
+export const OnlineExamTakeExamPage = withPageLoader(OnlineExamTakeExamPageBase, {
+  skeleton: 'table',
+  titleKey: 'Take Exam',
+  iconName: 'fa-pencil-square-o',
+  hasAvatar: false,
+  columns: 6,
+  displayName: 'OnlineExamTakeExamPage',
+});

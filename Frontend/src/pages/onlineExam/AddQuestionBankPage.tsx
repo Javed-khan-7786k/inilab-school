@@ -9,8 +9,9 @@ import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { Spinner } from '../../components/ui/Spinner';
 import { dataService } from '../../services/dataService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export const AddQuestionBankPage: React.FC = () => {
+const AddQuestionBankPageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const { id } = useParams<{ id: string }>();
   const isEditMode = !!id;
   const { t } = useLanguage();
@@ -104,8 +105,12 @@ export const AddQuestionBankPage: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-          <Spinner size="lg" />
+        <PageHeaderBar
+          titleKey={isEditMode ? 'Edit Question Bank' : 'Add Question Bank'}
+          iconName="fa-folder"
+        />
+        <div className="p-[20px] bg-bodyBg">
+          {PageSkeletonInline ? <PageSkeletonInline /> : null}
         </div>
       </DashboardLayout>
     );
@@ -269,3 +274,10 @@ export const AddQuestionBankPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const AddQuestionBankPage = withPageLoader(AddQuestionBankPageBase, {
+  skeleton: 'form',
+  titleKey: 'Question Bank',
+  iconName: 'fa-folder',
+  displayName: 'AddQuestionBankPage',
+});

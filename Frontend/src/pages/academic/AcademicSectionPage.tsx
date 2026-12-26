@@ -1,33 +1,24 @@
-﻿import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GenericTablePage } from '../../components/common/GenericTablePage';
 import type { Column } from '../../components/common/GenericTablePage';
 import type { SectionItem } from '../../types';
 import { dataService } from '../../services/dataService';
-import { useApi } from '../../hooks/useApi';
-import { Spinner } from '../../components/ui/Spinner';
-import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { authService } from '../../services/authService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export function AcademicSectionPage() {
+function AcademicSectionPageBase({
+  pageData: sections,
+  refetchPage,
+}: WithPageLoaderInjectedProps<SectionItem[]>) {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   const userRole = authService.getUserRole();
   const isAuthorized = userRole === 'Admin' || userRole === 'Principal';
-
-  const { data: sections, loading, error, execute: fetchSections } = useApi<SectionItem[], []>(
-    () => dataService.getSections(),
-    true,
-    []
-  );
-
-  useEffect(() => {
-    fetchSections();
-  }, [fetchSections]);
 
   const showToast = (message: string, type: 'success' | 'error') => {
     setToast({ message, type });
@@ -39,7 +30,7 @@ export function AcademicSectionPage() {
     try {
       await dataService.deleteSection(item.id);
       showToast(t('Section deleted successfully'), 'success');
-      fetchSections();
+      void refetchPage?.();
     } catch (err: any) {
       showToast(err.message || t('Error deleting section'), 'error');
     }
@@ -103,22 +94,6 @@ export function AcademicSectionPage() {
     return matchesSearch && matchesClass;
   };
 
-  if (loading && (!sections || sections.length === 0)) {
-    return (
-      <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-        <Spinner size="lg" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <ErrorMessage message={error} onRetry={fetchSections} />
-      </div>
-    );
-  }
-
   return (
     <>
       <GenericTablePage<SectionItem>
@@ -144,3 +119,17 @@ export function AcademicSectionPage() {
     </>
   );
 }
+
+export const AcademicSectionPage = withPageLoader<
+  WithPageLoaderInjectedProps<SectionItem[]>,
+  SectionItem[]
+>(AcademicSectionPageBase, {
+  skeleton: 'table',
+  titleKey: 'Section',
+  iconName: 'fa-columns',
+  hasAvatar: false,
+  columns: 7,
+  fetchData: () => dataService.getSections(),
+  errorFallback: 'Failed to load sections',
+  displayName: 'AcademicSectionPage',
+});

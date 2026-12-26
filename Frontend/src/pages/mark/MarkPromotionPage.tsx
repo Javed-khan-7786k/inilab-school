@@ -10,8 +10,9 @@ import { Spinner } from "../../components/ui/Spinner";
 import { dataService } from "../../services/dataService";
 import { useLanguage } from "../../context/LanguageContext";
 import type { ClassItem } from "../../types";
+import { withPageLoader } from "../../hoc";
 
-export function MarkPromotionPage() {
+function MarkPromotionPageBase() {
   const { t } = useLanguage();
 
   const [loading, setLoading] = useState(false);
@@ -312,3 +313,10 @@ export function MarkPromotionPage() {
     </DashboardLayout>
   );
 }
+
+export const MarkPromotionPage = withPageLoader(MarkPromotionPageBase, {
+  skeleton: "form",
+  titleKey: "Promotion",
+  iconName: "fa-level-up",
+  displayName: "MarkPromotionPage",
+});

@@ -6,8 +6,9 @@ import { Icon } from "../../components/ui/Icon";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { useLanguage } from "../../context/LanguageContext";
+import { withPageLoader } from "../../hoc";
 
-export function ThemeWebsitePage() {
+function ThemeWebsitePageBase() {
   const { t } = useLanguage();
   const { theme, setTheme, isDark, primaryColor, setPrimaryColor } = useTheme();
 
@@ -247,3 +248,10 @@ export function ThemeWebsitePage() {
     </DashboardLayout>
   );
 }
+
+export const ThemeWebsitePage = withPageLoader(ThemeWebsitePageBase, {
+  skeleton: "settings",
+  titleKey: "Theme & Website Settings",
+  iconName: "fa-paint-brush",
+  displayName: "ThemeWebsitePage",
+});

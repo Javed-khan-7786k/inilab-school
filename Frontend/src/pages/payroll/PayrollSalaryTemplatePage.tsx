@@ -11,8 +11,8 @@ import { useSearchAndFilter } from '../../hooks/useSearchAndFilter';
 import { useModal } from '../../hooks/useModal';
 import { dataService } from '../../services/dataService';
 import type { SalaryTemplateItem } from '../../types';
-import { Spinner } from '../../components/ui/Spinner';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 import {
   type ExportColumn,
   handleCopyToClipboard,
@@ -22,7 +22,7 @@ import {
 } from '../../Utils/exportService';
 import { exportPdf } from '../../Utils/exportPdfwithoutImage';
 
-export function PayrollSalaryTemplatePage() {
+function PayrollSalaryTemplatePageBase({ PageSkeletonInline }: WithPageLoaderInjectedProps) {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const viewModal = useModal<SalaryTemplateItem>();
@@ -141,9 +141,7 @@ export function PayrollSalaryTemplatePage() {
           )}
 
           {loading && items.length === 0 ? (
-            <div className="py-8 flex justify-center">
-              <Spinner size="lg" />
-            </div>
+            PageSkeletonInline ? <PageSkeletonInline /> : null
           ) : (
             <div className="border border-[#e7eaec] rounded-[3px] overflow-hidden">
               {/* Top Action Toolbar */}
@@ -293,7 +291,7 @@ export function PayrollSalaryTemplatePage() {
           title={`${t('Salary Template Details')} - Grade ${viewModal.activeItem.salaryGrade}`}
         >
           <div className="space-y-4 text-sm text-gray-700">
-            <div className="grid grid-cols-3 gap-3 bg-[#f8f9fa] p-4 rounded border border-[#e7eaec]">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#f8f9fa] p-4 rounded border border-[#e7eaec]">
               <div>
                 <span className="text-xs font-semibold text-muted block uppercase mb-1">{t('Salary Grade')}</span>
                 <span className="font-bold text-gray-800 text-lg">{viewModal.activeItem.salaryGrade}</span>
@@ -319,3 +317,12 @@ export function PayrollSalaryTemplatePage() {
     </DashboardLayout>
   );
 }
+
+export const PayrollSalaryTemplatePage = withPageLoader(PayrollSalaryTemplatePageBase, {
+  skeleton: 'table',
+  titleKey: 'Salary Template',
+  iconName: 'fa-money',
+  hasAvatar: false,
+  columns: 5,
+  displayName: 'PayrollSalaryTemplatePage',
+});

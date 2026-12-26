@@ -9,8 +9,9 @@ import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { Spinner } from '../../components/ui/Spinner';
 import { dataService } from '../../services/dataService';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
-export const AddQuestionGroupPage: React.FC = () => {
+const AddQuestionGroupPageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const { id } = useParams<{ id: string }>();
   const isEditMode = !!id;
   const { t } = useLanguage();
@@ -81,8 +82,12 @@ export const AddQuestionGroupPage: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="min-h-screen bg-bodyBg flex items-center justify-center">
-          <Spinner size="lg" />
+        <PageHeaderBar
+          titleKey={isEditMode ? 'Edit Question Group' : 'Add Question Group'}
+          iconName="fa-question-circle"
+        />
+        <div className="p-[20px] bg-bodyBg">
+          {PageSkeletonInline ? <PageSkeletonInline /> : null}
         </div>
       </DashboardLayout>
     );
@@ -158,3 +163,10 @@ export const AddQuestionGroupPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const AddQuestionGroupPage = withPageLoader(AddQuestionGroupPageBase, {
+  skeleton: 'form',
+  titleKey: 'Question Group',
+  iconName: 'fa-question-circle',
+  displayName: 'AddQuestionGroupPage',
+});

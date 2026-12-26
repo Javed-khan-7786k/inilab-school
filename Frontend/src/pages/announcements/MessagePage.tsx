@@ -9,6 +9,7 @@ import { MessageTableContent } from '../../components/message/MessageTableConten
 import { MessageSettingsView } from '../../components/message/MessageSettingsView';
 
 import { mailSmsApi } from '../../services/api/mailSmsApi';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 
 export interface Message {
   id: number | string;
@@ -28,14 +29,19 @@ const INITIAL_FOLDERS: Folder[] = [
   { name: 'Message Settings', icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z', active: false },
 ];
 
-export const MessagePage: React.FC = () => {
+const MessagePageBase: React.FC<WithPageLoaderInjectedProps<Message[]>> = ({
+  pageData,
+  PageSkeletonInline,
+}) => {
   const { t } = useLanguage();
   const [folders, setFolders] = useState<Folder[]>(INITIAL_FOLDERS);
   const [recordsPerPage, setRecordsPerPage] = useState<number>(10);
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<Message[]>(pageData || []);
+  const [refreshing, setRefreshing] = useState<boolean>(false);
 
   const loadMessages = async () => {
+    setRefreshing(true);
     try {
       const data = await mailSmsApi.getAll();
       if (Array.isArray(data)) {
@@ -52,12 +58,14 @@ export const MessagePage: React.FC = () => {
       }
     } catch (err) {
       console.warn("Failed to load messages from DB:", err);
+    } finally {
+      setRefreshing(false);
     }
   };
 
   React.useEffect(() => {
-    loadMessages();
-  }, []);
+    if (pageData) setMessages(pageData);
+  }, [pageData]);
 
   const handleFolderClick = (name: string) => {
     setFolders(
@@ -150,14 +158,20 @@ export const MessagePage: React.FC = () => {
               />
 
               {/* Data List table grid */}
-              <MessageTableContent
-                messages={paginatedMessages}
-                recordsPerPage={recordsPerPage}
-                currentPage={currentPage}
-                totalCount={messages.length}
-                filteredCount={filteredMessages.length}
-                onPageChange={setCurrentPage}
-              />
+              {refreshing && PageSkeletonInline ? (
+                <div className="p-4">
+                  <PageSkeletonInline variant="table" rows={6} columns={5} hasAvatar={false} />
+                </div>
+              ) : (
+                <MessageTableContent
+                  messages={paginatedMessages}
+                  recordsPerPage={recordsPerPage}
+                  currentPage={currentPage}
+                  totalCount={messages.length}
+                  filteredCount={filteredMessages.length}
+                  onPageChange={setCurrentPage}
+                />
+              )}
             </>
           )}
         </div>
@@ -165,3 +179,29 @@ export const MessagePage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const MessagePage = withPageLoader<
+  WithPageLoaderInjectedProps<Message[]>,
+  Message[]
+>(MessagePageBase, {
+  skeleton: 'message',
+  fetchData: async () => {
+    try {
+      const data = await mailSmsApi.getAll();
+      if (!Array.isArray(data)) return [];
+      return data.map((item, idx) => ({
+        id: item.id || idx + 1,
+        status: item.type || "Active",
+        name: item.users || item.role || "User",
+        subject: item.message && item.message.length > 50 ? item.message.slice(0, 50) + "..." : item.message || "No Subject",
+        attach: "",
+        time: item.dateTime || new Date().toLocaleTimeString(),
+        reply: "",
+      }));
+    } catch (err) {
+      console.warn("Failed to load messages from DB:", err);
+      return [];
+    }
+  },
+  displayName: 'MessagePage',
+});

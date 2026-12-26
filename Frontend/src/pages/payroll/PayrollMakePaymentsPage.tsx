@@ -8,8 +8,8 @@ import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
 import { Modal } from "../../components/ui/Modal";
-import { Spinner } from "../../components/ui/Spinner";
 import { dataService } from "../../services/dataService";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 import { authService } from "../../services/authService";
 import type { PayrollPaymentItem } from "../../types";
 import { numberToIndianWords } from "../../Utils/numberToWords";
@@ -33,7 +33,7 @@ const YEARS_LIST = [
   (CURRENT_YEAR + 1).toString(),
 ];
 
-export function PayrollMakePaymentsPage() {
+function PayrollMakePaymentsPageBase({ PageSkeletonInline }: WithPageLoaderInjectedProps) {
   const { t } = useLanguage();
   const { showToast } = useAlert();
 
@@ -354,9 +354,7 @@ export function PayrollMakePaymentsPage() {
             </div>
           </div>
           {loading ? (
-            <div className="p-12 text-center">
-              <Spinner size="lg" />
-            </div>
+            PageSkeletonInline ? <PageSkeletonInline rows={8} columns={7} hasAvatar={false} /> : null
           ) : filteredPayments.length === 0 ? (
             <div className="p-12 text-center text-gray-500 italic">
               {t("No payroll payment records found for selected period. Generate payslips in 'Manage Salary' first.")}
@@ -631,3 +629,12 @@ export function PayrollMakePaymentsPage() {
     </DashboardLayout>
   );
 }
+
+export const PayrollMakePaymentsPage = withPageLoader(PayrollMakePaymentsPageBase, {
+  skeleton: "table",
+  titleKey: "Make Payment",
+  iconName: "fa-credit-card",
+  hasAvatar: false,
+  columns: 7,
+  displayName: "PayrollMakePaymentsPage",
+});

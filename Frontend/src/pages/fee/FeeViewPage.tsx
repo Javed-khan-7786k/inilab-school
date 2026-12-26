@@ -11,8 +11,9 @@ import { FeeCollectModal } from "../../components/fee/FeeCollectModal";
 import { FeeReceiptModal } from "../../components/fee/FeeReceiptModal";
 import { dataService } from "../../services/dataService";
 import type { FeeRecord, FeeReceipt } from "../../types";
+import { withPageLoader, type WithPageLoaderInjectedProps } from "../../hoc";
 
-const FeeViewPage: React.FC = () => {
+const FeeViewPageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonInline }) => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [feeData, setFeeData] = useState<FeeRecord | null>(null);
@@ -52,8 +53,8 @@ const FeeViewPage: React.FC = () => {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="p-12 text-center text-gray-500">
-          <Icon name="fa-spinner" className="fa-spin mr-2 text-primary" /> Loading student fee profile...
+        <div className="p-4 sm:p-6">
+          {PageSkeletonInline ? <PageSkeletonInline /> : null}
         </div>
       </DashboardLayout>
     );
@@ -430,5 +431,12 @@ const FeeViewPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+const FeeViewPage = withPageLoader(FeeViewPageBase, {
+  skeleton: "detail",
+  titleKey: "Student Fee Profile",
+  iconName: "fa-money",
+  displayName: "FeeViewPage",
+});
 
 export default FeeViewPage;

@@ -3,6 +3,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import { Icon } from "../ui/Icon";
 import { Button } from "../ui/Button";
 import { Spinner } from "../ui/Spinner";
+import { PageSkeleton } from "../common/PageSkeletons";
 import { messageSettingApi, type MessageSettingData } from "../../services/api/messageSettingApi";
 
 export const MessageSettingsView: React.FC = () => {
@@ -97,8 +98,8 @@ export const MessageSettingsView: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="p-12 flex justify-center items-center">
-        <Spinner size="lg" />
+      <div className="p-6">
+        <PageSkeleton variant="settings" inline={true} />
       </div>
     );
   }

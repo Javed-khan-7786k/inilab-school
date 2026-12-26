@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { useLanguage } from '../../context/LanguageContext';
 import { Icon } from '../../components/ui/Icon';
@@ -6,6 +6,7 @@ import { PageHeaderBar } from '../../components/common/PageHeaderBar';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { useSearchAndFilter } from '../../hooks/useSearchAndFilter';
+import { withPageLoader } from '../../hoc';
 
 interface MediaItem {
   id: number;
@@ -25,7 +26,7 @@ const INITIAL_MEDIA: MediaItem[] = [
   { id: 5, name: "Campus_Tour.mp4", type: "video", size: "24.5 MB", updatedAt: "2026-07-16" }
 ];
 
-export const MediaPage: React.FC = () => {
+const MediaPageBase: React.FC = () => {
   const { t } = useLanguage();
   const [mediaItems, setMediaItems] = useState<MediaItem[]>(INITIAL_MEDIA);
 
@@ -167,3 +168,10 @@ export const MediaPage: React.FC = () => {
     </DashboardLayout>
   );
 };
+
+export const MediaPage = withPageLoader(MediaPageBase, {
+  skeleton: 'media',
+  titleKey: 'Media',
+  iconName: 'fa-camera',
+  displayName: 'MediaPage',
+});

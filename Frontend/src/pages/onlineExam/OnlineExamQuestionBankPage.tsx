@@ -11,8 +11,8 @@ import { useSearchAndFilter } from '../../hooks/useSearchAndFilter';
 import { useModal } from '../../hooks/useModal';
 import { dataService } from '../../services/dataService';
 import type { QuestionBankItem } from '../../types';
-import { Spinner } from '../../components/ui/Spinner';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
+import { withPageLoader, type WithPageLoaderInjectedProps } from '../../hoc';
 import {
   type ExportColumn,
   handleCopyToClipboard,
@@ -22,7 +22,7 @@ import {
 } from '../../Utils/exportService';
 import { exportPdf } from '../../Utils/exportPdfwithoutImage';
 
-export function OnlineExamQuestionBankPage() {
+function OnlineExamQuestionBankPageBase({ PageSkeletonInline }: WithPageLoaderInjectedProps) {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const viewModal = useModal<QuestionBankItem>();
@@ -156,9 +156,7 @@ export function OnlineExamQuestionBankPage() {
           )}
 
           {loading && items.length === 0 ? (
-            <div className="py-8 flex justify-center">
-              <Spinner size="lg" />
-            </div>
+            PageSkeletonInline ? <PageSkeletonInline /> : null
           ) : (
             <div className="border border-[#e7eaec] rounded-[3px] overflow-hidden">
               {/* Top Action Toolbar */}
@@ -320,7 +318,7 @@ export function OnlineExamQuestionBankPage() {
           title={t('Question Details')}
         >
           <div className="space-y-4 text-sm text-gray-700">
-            <div className="grid grid-cols-3 gap-3 bg-[#f8f9fa] p-3.5 rounded border border-[#e7eaec]">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#f8f9fa] p-3.5 rounded border border-[#e7eaec]">
               <div>
                 <span className="text-xs font-semibold text-muted block uppercase">{t('Difficulty')}</span>
                 <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border ${getDifficultyBadge(viewModal.activeItem.difficultyLevel)}`}>
@@ -364,3 +362,12 @@ export function OnlineExamQuestionBankPage() {
     </DashboardLayout>
   );
 }
+
+export const OnlineExamQuestionBankPage = withPageLoader(OnlineExamQuestionBankPageBase, {
+  skeleton: 'table',
+  titleKey: 'Question Bank',
+  iconName: 'fa-folder',
+  hasAvatar: false,
+  columns: 6,
+  displayName: 'OnlineExamQuestionBankPage',
+});
