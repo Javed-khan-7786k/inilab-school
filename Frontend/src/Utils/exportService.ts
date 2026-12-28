@@ -4,12 +4,10 @@ import { loadExcelJS, loadJsPdf, loadPdfLib } from './exportLibs';
 import { schoolSettingApi } from '../services/api/schoolSettingApi';
 
 /**
- * Single place to customize Excel & PDF export branding, colors, and typography.
- * `brandTitle` and `footerText` are used as fallbacks when DB school settings are unavailable.
+ * Single place to customize Excel & PDF export colors and typography.
+ * School name & footer branding are loaded dynamically from DB (`getExportBranding`).
  */
 export const EXPORT_THEME = {
-  brandTitle: 'INILAB School Management System',
-  footerText: 'INILAB School Management System — Confidential Report',
   fontFamily: 'Segoe UI',
   excel: {
     headerBg: 'FF1E3A8A',
@@ -31,7 +29,7 @@ export const EXPORT_THEME = {
 
 let cachedBranding: { brandTitle: string; footerText: string; expiresAt: number } | null = null;
 
-/** Fetches school name from DB (cached 60s) with fallback to EXPORT_THEME. */
+/** Fetches school name from DB (`schoolSettingApi.getSettings`) with 60s cache. */
 export async function getExportBranding(): Promise<{ brandTitle: string; footerText: string }> {
   if (cachedBranding && cachedBranding.expiresAt > Date.now()) {
     return { brandTitle: cachedBranding.brandTitle, footerText: cachedBranding.footerText };
@@ -39,12 +37,12 @@ export async function getExportBranding(): Promise<{ brandTitle: string; footerT
   try {
     const settings = await schoolSettingApi.getSettings();
     const dbName = String(settings?.schoolProfile?.name || '').trim();
-    const brandTitle = dbName || EXPORT_THEME.brandTitle;
-    const footerText = dbName ? `${dbName} — Confidential Report` : EXPORT_THEME.footerText;
+    const brandTitle = dbName;
+    const footerText = dbName ? `${dbName} — Confidential Report` : 'Confidential Report';
     cachedBranding = { brandTitle, footerText, expiresAt: Date.now() + 60_000 };
     return { brandTitle, footerText };
   } catch {
-    return { brandTitle: EXPORT_THEME.brandTitle, footerText: EXPORT_THEME.footerText };
+    return { brandTitle: '', footerText: 'Confidential Report' };
   }
 }
 
