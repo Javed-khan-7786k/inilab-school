@@ -2,6 +2,32 @@
 import type ExcelJS from 'exceljs';
 import { loadExcelJS, loadJsPdf, loadPdfLib } from './exportLibs';
 
+/**
+ * Single place to customize Excel & PDF export branding, colors, and typography.
+ * Edit values here to update all table exports across the app.
+ */
+export const EXPORT_THEME = {
+  brandTitle: 'INILAB School Management System',
+  footerText: 'INILAB School Management System — Confidential Report',
+  fontFamily: 'Segoe UI',
+  excel: {
+    headerBg: 'FF1E3A8A',
+    headerText: 'FFFFFFFF',
+    headerBorder: 'FF94A3B8',
+    bodyText: 'FF1E293B',
+    mutedText: 'FF64748B',
+    emptyText: 'FF94A3B8',
+    zebraBg: 'FFF8FAFC',
+    cellBorder: 'FFE2E8F0',
+  },
+  pdf: {
+    headerBgRgb: [30, 58, 138] as [number, number, number],
+    zebraBgRgb: [249, 250, 252] as [number, number, number],
+    borderRgb: [235, 240, 243] as [number, number, number],
+    footerTextRgb: [127, 140, 141] as [number, number, number],
+  },
+} as const;
+
 export interface ExportColumn {
   header: string;
   accessorKey: string;
@@ -249,14 +275,14 @@ export const formatExportValue = (value: any): string => {
 /** Format Header Cell: Bold, Centered, White Font, Corporate Blue Background, Vertical Center, Wrap Text */
 export const formatHeader = (cell: ExcelJS.Cell, headerText: string) => {
   cell.value = headerText;
-  cell.font = { name: 'Segoe UI', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+  cell.font = { name: EXPORT_THEME.fontFamily, size: 10, bold: true, color: { argb: EXPORT_THEME.excel.headerText } };
   cell.fill = {
     type: 'pattern',
     pattern: 'solid',
-    fgColor: { argb: 'FF1E3A8A' }, // Corporate Dark Blue (#1E3A8A)
+    fgColor: { argb: EXPORT_THEME.excel.headerBg },
   };
   cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-  setBorders(cell, 'FF94A3B8');
+  setBorders(cell, EXPORT_THEME.excel.headerBorder);
 };
 
 /** Format Data Cell: Font, Alignment, Zebra Shading, Thin Borders */
@@ -266,7 +292,7 @@ export const formatCell = (
   options: { isZebra?: boolean; isCentered?: boolean } = {}
 ) => {
   cell.value = value;
-  cell.font = { name: 'Segoe UI', size: 10, color: { argb: 'FF1E293B' } };
+  cell.font = { name: EXPORT_THEME.fontFamily, size: 10, color: { argb: EXPORT_THEME.excel.bodyText } };
   cell.alignment = {
     vertical: 'middle',
     horizontal: options.isCentered ? 'center' : 'left',
@@ -277,15 +303,15 @@ export const formatCell = (
     cell.fill = {
       type: 'pattern',
       pattern: 'solid',
-      fgColor: { argb: 'FFF8FAFC' }, // Alternate row light zebra tint
+      fgColor: { argb: EXPORT_THEME.excel.zebraBg },
     };
   }
 
-  setBorders(cell, 'FFE2E8F0');
+  setBorders(cell, EXPORT_THEME.excel.cellBorder);
 };
 
 /** Set Thin Cell Borders */
-export const setBorders = (cell: ExcelJS.Cell, colorArgb = 'FFE2E8F0') => {
+export const setBorders = (cell: ExcelJS.Cell, colorArgb: string = EXPORT_THEME.excel.cellBorder) => {
   cell.border = {
     top: { style: 'thin', color: { argb: colorArgb } },
     left: { style: 'thin', color: { argb: colorArgb } },
@@ -481,23 +507,23 @@ export const exportExcelFromTemplate = async (
   // 2. Header Branding Banners (Row 2, Row 3, Row 4)
   worksheet.mergeCells(`A2:${lastColLetter}2`);
   const titleCell = worksheet.getCell('A2');
-  titleCell.value = 'INILAB School Management System';
-  titleCell.font = { name: 'Segoe UI', size: 16, bold: true, color: { argb: 'FFFFFFFF' } };
+  titleCell.value = EXPORT_THEME.brandTitle;
+  titleCell.font = { name: EXPORT_THEME.fontFamily, size: 16, bold: true, color: { argb: EXPORT_THEME.excel.headerText } };
   titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
-  titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
+  titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EXPORT_THEME.excel.headerBg } };
   worksheet.getRow(2).height = 36;
 
   worksheet.mergeCells(`A3:${lastColLetter}3`);
   const subtitleCell = worksheet.getCell('A3');
   subtitleCell.value = `${filename.toUpperCase().replace(/_/g, ' ').replace(/-/g, ' ')} REPORT`;
-  subtitleCell.font = { name: 'Segoe UI', size: 12, bold: true, color: { argb: 'FF1E293B' } };
+  subtitleCell.font = { name: EXPORT_THEME.fontFamily, size: 12, bold: true, color: { argb: EXPORT_THEME.excel.bodyText } };
   subtitleCell.alignment = { vertical: 'middle', horizontal: 'center' };
   worksheet.getRow(3).height = 24;
 
   worksheet.mergeCells(`A4:${lastColLetter}4`);
   const metaCell = worksheet.getCell('A4');
   metaCell.value = `Generated: ${formatDate(new Date())} | Total Records: ${preparedData.length}`;
-  metaCell.font = { name: 'Segoe UI', size: 9, italic: true, color: { argb: 'FF64748B' } };
+  metaCell.font = { name: EXPORT_THEME.fontFamily, size: 9, italic: true, color: { argb: EXPORT_THEME.excel.mutedText } };
   metaCell.alignment = { vertical: 'middle', horizontal: 'center' };
   worksheet.getRow(4).height = 18;
 
@@ -557,7 +583,7 @@ export const exportExcelFromTemplate = async (
         }
         formatCell(cell, cell.value, { isZebra, isCentered: true });
         if (cell.value === 'No Image') {
-          cell.font = { name: 'Segoe UI', size: 9, italic: true, color: { argb: 'FF94A3B8' } };
+          cell.font = { name: EXPORT_THEME.fontFamily, size: 9, italic: true, color: { argb: EXPORT_THEME.excel.emptyText } };
         }
       } else {
         formatCell(cell, value, { isZebra, isCentered });
@@ -727,18 +753,18 @@ export const exportPdfWithImages = async (
       cellPadding: 6,
       valign: 'middle',
       minCellHeight: imageColumnKey ? imageSize.height + 10 : undefined,
-      lineColor: [235, 240, 243],
+      lineColor: EXPORT_THEME.pdf.borderRgb,
       lineWidth: 0.5,
     },
     headStyles: {
-      fillColor: [30, 58, 138],
+      fillColor: EXPORT_THEME.pdf.headerBgRgb,
       textColor: 255,
       fontStyle: 'bold',
       fontSize: 10,
       cellPadding: 8,
     },
     alternateRowStyles: {
-      fillColor: [249, 250, 252],
+      fillColor: EXPORT_THEME.pdf.zebraBgRgb,
     },
     columnStyles: imageColumnKey ? { [imageColumnKey]: { cellWidth: imageSize.width + 12 } } : {},
     didDrawCell: (dataCell) => {
@@ -766,7 +792,7 @@ export const exportPdfWithImages = async (
     didDrawPage: (pageData) => {
       const pageCount = (doc as any).internal.getNumberOfPages();
       doc.setFontSize(8);
-      doc.setTextColor(127, 140, 141);
+      doc.setTextColor(...EXPORT_THEME.pdf.footerTextRgb);
 
       const pageWidth = doc.internal.pageSize.width;
       const pageHeight = doc.internal.pageSize.height;
@@ -775,7 +801,7 @@ export const exportPdfWithImages = async (
       doc.setLineWidth(0.5);
       doc.line(40, pageHeight - 45, pageWidth - 40, pageHeight - 45);
 
-      doc.text("INILAB School Management System — Confidential Report", 40, pageHeight - 32);
+      doc.text(EXPORT_THEME.footerText, 40, pageHeight - 32);
       doc.text(`Page ${pageData.pageNumber} of ${pageCount}`, pageWidth - 80, pageHeight - 32);
     },
   });
