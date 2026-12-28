@@ -29,5 +29,7 @@ visitorSchema.set("toJSON", {
   },
 });
 
+visitorSchema.index({ createdAt: -1 });
+
 const Visitor = mongoose.model("Visitor", visitorSchema);
 export default Visitor;

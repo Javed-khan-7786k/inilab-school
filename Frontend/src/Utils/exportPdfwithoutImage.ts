@@ -1,18 +1,23 @@
-import { jsPDF } from 'jspdf';
-import autoTableImport from 'jspdf-autotable';
-import type { ExportColumn } from './exportService'; 
-
-// Bulletproof resolver for autoTable across all bundlers
-const autoTable: any = (autoTableImport as any).default || (autoTableImport as any).autoTable || autoTableImport;
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { ExportColumn } from './exportService';
+import { loadJsPdf } from './exportLibs';
 // Helper to sanitize text and prevent garbled characters in PDF
-const sanitizeText = (value: any): string => {
+const sanitizeText = (value: unknown): string => {
   if (value === null || value === undefined) return '';
   if (typeof value === 'object') return JSON.stringify(value);
-  
-  let str = String(value);
-  // Remove invisible control characters that cause garbled text in jsPDF
-  str = str.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/g, '');
-  return str;
+
+  return Array.from(String(value))
+    .filter((ch) => {
+      const code = ch.charCodeAt(0);
+      return !(
+        (code >= 0x00 && code <= 0x08) ||
+        code === 0x0b ||
+        code === 0x0c ||
+        (code >= 0x0e && code <= 0x1f) ||
+        (code >= 0x7f && code <= 0x9f)
+      );
+    })
+    .join('');
 };
 
 export const exportPdf = async (
@@ -23,6 +28,7 @@ export const exportPdf = async (
 ) => {
   const orientation = options.orientation || (columns.length > 5 ? 'landscape' : 'portrait');
 
+  const { jsPDF, autoTable } = await loadJsPdf();
   const doc = new jsPDF({ 
     unit: 'pt', 
     format: 'a4', 

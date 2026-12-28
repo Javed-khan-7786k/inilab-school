@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { jsPDF } from "jspdf";
-import "jspdf-autotable";
+import { loadJsPdf } from "../../Utils/exportLibs";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { PageHeaderBar } from "../../components/common/PageHeaderBar";
 import { Select } from "../../components/ui/Select";
@@ -130,8 +129,9 @@ const FeeDashboardBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonI
     }
   };
 
-  const handleExportAllPDF = () => {
+  const handleExportAllPDF = async () => {
     if (filteredFees.length === 0) return;
+    const { jsPDF, autoTable } = await loadJsPdf();
     const doc = new jsPDF();
     
     doc.setFontSize(16);
@@ -147,7 +147,7 @@ const FeeDashboardBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonI
       fee.status
     ]);
 
-    (doc as any).autoTable({
+    autoTable(doc, {
       startY: 30,
       head: [['Student Name', 'Roll No', 'Class', 'Total Fee', 'Paid', 'Due', 'Status']],
       body: tableData,

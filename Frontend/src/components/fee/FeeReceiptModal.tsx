@@ -2,8 +2,7 @@ import React from "react";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
-import { jsPDF } from "jspdf";
-import "jspdf-autotable";
+import { loadJsPdf } from "../../Utils/exportLibs";
 import { schoolSettingApi } from "../../services/api/schoolSettingApi";
 import type { FeeReceipt } from "../../types";
 
@@ -91,8 +90,9 @@ Thank you for your payment!`;
     window.open(waUrl, "_blank");
   };
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
     try {
+      const { jsPDF, autoTable } = await loadJsPdf();
       const doc = new jsPDF();
 
       // Header
@@ -144,7 +144,7 @@ Thank you for your payment!`;
         `INR ${Number(item.amount).toLocaleString("en-IN")}`
       ]);
 
-      (doc as any).autoTable({
+      autoTable(doc, {
         startY: 83,
         head: [["#", "Fee Head", "Term", "Period / Description", "Amount"]],
         body: tableData,

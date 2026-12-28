@@ -1,8 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import ExcelJS from 'exceljs';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable/es';
-import { PDFDocument } from 'pdf-lib';
+import type ExcelJS from 'exceljs';
+import { loadExcelJS, loadJsPdf, loadPdfLib } from './exportLibs';
 
 export interface ExportColumn {
   header: string;
@@ -360,7 +358,7 @@ export const prepareExportData = (
   }
 
   // Clone columns and replace any raw DB field headers with human readable labels
-  let preparedColumns: ExportColumn[] = columns.map((col) => {
+  const preparedColumns: ExportColumn[] = columns.map((col) => {
     const rawKey = col.accessorKey || '';
     const mappedLabel = DEFAULT_HEADER_LABELS[rawKey] || col.header;
     return {
@@ -465,6 +463,7 @@ export const exportExcelFromTemplate = async (
     maxImageFetchConcurrency = 8,
   } = options;
 
+  const ExcelJS = await loadExcelJS();
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet(sheetName);
 
@@ -615,6 +614,7 @@ export const exportPdfFromTemplate = async (
   }
 
   const arrayBuffer = await response.arrayBuffer();
+  const { PDFDocument } = await loadPdfLib();
   const pdfDoc = await PDFDocument.load(arrayBuffer);
   const form = pdfDoc.getForm();
 
@@ -700,6 +700,7 @@ export const exportPdfWithImages = async (
     imageSize = { width: 32, height: 32 },
   } = options;
 
+  const { jsPDF, autoTable } = await loadJsPdf();
   const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: preparedColumns.length > 5 ? 'landscape' : 'portrait' });
   const tableColumns = preparedColumns.map((col) => ({ header: col.header, dataKey: col.accessorKey }));
   const rows = preparedData.map((row) =>

@@ -37,5 +37,8 @@ feeSchema.set("toJSON", {
   },
 });
 
+feeSchema.index({ studentId: 1 });
+feeSchema.index({ createdAt: -1 });
+
 const Fee = mongoose.model("Fee", feeSchema);
 export default Fee;

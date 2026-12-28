@@ -2,9 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
-import { jsPDF } from "jspdf";
-import html2canvas from "html2canvas";
-import ExcelJS from "exceljs";
+import { loadExcelJS, loadHtml2Canvas, loadJsPdf } from "../../Utils/exportLibs";
 import { schoolSettingApi } from "../../services/api/schoolSettingApi";
 import { numberToIndianWords } from "../../Utils/numberToWords";
 import { useLanguage } from "../../context/LanguageContext";
@@ -172,6 +170,10 @@ export const ExpenseVoucherModal: React.FC<ExpenseVoucherModalProps> = ({
 
     setPdfGenerating(true);
     try {
+      const [html2canvas, { jsPDF }] = await Promise.all([
+        loadHtml2Canvas(),
+        loadJsPdf(),
+      ]);
       const canvas = await html2canvas(element, {
         scale: 2.5,
         useCORS: true,
@@ -197,6 +199,7 @@ export const ExpenseVoucherModal: React.FC<ExpenseVoucherModalProps> = ({
       console.error("html2canvas PDF export error, falling back to manual:", err);
       // Fallback manual PDF
       try {
+        const { jsPDF } = await loadJsPdf();
         const doc = new jsPDF({ unit: "pt", format: "a4" });
         doc.setFont("helvetica", "bold");
         doc.setFontSize(16);
@@ -229,6 +232,7 @@ export const ExpenseVoucherModal: React.FC<ExpenseVoucherModalProps> = ({
   const handleExportExcel = async () => {
     setExcelGenerating(true);
     try {
+      const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet(`Voucher_${voucher.voucherNo}`);
 

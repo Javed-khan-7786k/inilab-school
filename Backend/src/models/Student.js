@@ -59,5 +59,8 @@ studentSchema.set("toJSON", {
   },
 });
 
+studentSchema.index({ className: 1, roll: 1 });
+studentSchema.index({ name: 1 });
+
 const Student = mongoose.model("Student", studentSchema);
 export default Student;

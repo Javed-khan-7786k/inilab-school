@@ -168,7 +168,7 @@ const LoginPageBase = () => {
 
           <div className="hidden md:block relative flex-auto min-h-[600px]">
             <img
-              src="https://demo.eduking.xyz/frontend/default/assets/images/login.jpg"
+              src="https://images.unsplash.com/photo-1546747947-8b59dd35a080?q=80&w=435&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D"
               alt="login"
               className="absolute inset-0 w-full h-full object-cover"
             />

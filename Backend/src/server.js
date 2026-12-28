@@ -55,11 +55,11 @@ app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 // Rate limiting
 app.use("/api", apiLimiter);
 
-// Serve static uploads
+// Serve static uploads with browser caching
 app.use("/uploads", (req, res, next) => {
   res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
   next();
-}, express.static(uploadsDirectory));
+}, express.static(uploadsDirectory, { maxAge: "7d", etag: true }));
 
 // API Routes
 app.use("/api", routes);

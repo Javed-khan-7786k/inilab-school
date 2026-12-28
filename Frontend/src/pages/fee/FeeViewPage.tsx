@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { jsPDF } from "jspdf";
-import "jspdf-autotable";
+import { loadJsPdf } from "../../Utils/exportLibs";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
 import { PageHeaderBar } from "../../components/common/PageHeaderBar";
 import { Button } from "../../components/ui/Button";
@@ -93,7 +92,8 @@ const FeeViewPageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonIn
     a.click();
   };
 
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
+    const { jsPDF, autoTable } = await loadJsPdf();
     const doc = new jsPDF();
     
     doc.setFontSize(16);
@@ -111,7 +111,7 @@ const FeeViewPageBase: React.FC<WithPageLoaderInjectedProps> = ({ PageSkeletonIn
       m.status
     ]);
 
-    (doc as any).autoTable({
+    autoTable(doc, {
       startY: 45,
       head: [['Month', 'Amount', 'Paid', 'Due', 'Status']],
       body: tableData,

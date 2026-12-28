@@ -65,13 +65,14 @@ class StudentService {
     const sort = {};
     sort[sortBy] = sortOrder === "desc" ? -1 : 1;
 
-    const data = await Student.find(filter)
-      .sort(sort)
-      .skip(skip)
-      .limit(limitNum)
-      .lean({ virtuals: true });
-
-    const total = await Student.countDocuments(filter);
+    const [data, total] = await Promise.all([
+      Student.find(filter)
+        .sort(sort)
+        .skip(skip)
+        .limit(limitNum)
+        .lean({ virtuals: true }),
+      Student.countDocuments(filter),
+    ]);
 
     return {
       data: data.map(item => ({ ...item, id: item._id.toString() })),

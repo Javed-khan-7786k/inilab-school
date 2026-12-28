@@ -9,11 +9,11 @@ import User from "../models/User.js";
 
 class DashboardService {
   async getDashboardData(role, username) {
-    // 1. Fetch user profile from database
-    const userProfile = await User.findOne({ username }).select("-password").lean();
-    
-    // 2. Fetch latest notices from database
-    const dbNotices = await Notice.find({}).sort({ createdAt: -1 }).limit(5).lean();
+    // 1. Fetch user profile, latest notices, and teacher count in parallel
+    const [userProfile, dbNotices] = await Promise.all([
+      User.findOne({ username }).select("-password").lean(),
+      Notice.find({}).sort({ createdAt: -1 }).limit(5).lean(),
+    ]);
     const noticesData = dbNotices.map((n) => ({
       id: n._id.toString(),
       title: n.title,
@@ -71,10 +71,12 @@ class DashboardService {
     };
 
     if (role === "Admin") {
-      const studentCount = await Student.countDocuments({});
-      const teacherCount = await Teacher.countDocuments({});
-      const userCount = await User.countDocuments({});
-      const visitorCount = await Visitor.countDocuments({});
+      const [studentCount, teacherCount, userCount, visitorCount] = await Promise.all([
+        Student.countDocuments({}),
+        Teacher.countDocuments({}),
+        User.countDocuments({}),
+        Visitor.countDocuments({}),
+      ]);
 
       const infoBoxes = [
         { value: studentCount, label: "Student", icon: "fa-graduation-cap", bgColor: "bg-tealbox" },
@@ -102,10 +104,12 @@ class DashboardService {
         ...calendarData,
       };
     } else if (role === "Receptionist") {
-      const teacherCount = await Teacher.countDocuments({});
-      const eventCount = await Event.countDocuments({});
-      const holidayCount = await Holiday.countDocuments({});
-      const visitorCount = await Visitor.countDocuments({});
+      const [teacherCount, eventCount, holidayCount, visitorCount] = await Promise.all([
+        Teacher.countDocuments({}),
+        Event.countDocuments({}),
+        Holiday.countDocuments({}),
+        Visitor.countDocuments({}),
+      ]);
 
       const infoBoxes = [
         { value: teacherCount, label: "Teacher", icon: "fa-user", bgColor: "bg-orangebox" },

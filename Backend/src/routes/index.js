@@ -53,6 +53,11 @@ import rolePermissionRoutes from "./rolePermissionRoutes.js";
 
 const router = express.Router();
 
+// Lightweight health check for keep-alive / uptime monitors (no DB hit)
+router.get("/health", (req, res) => {
+  res.status(200).json({ ok: true, status: "healthy", timestamp: Date.now() });
+});
+
 router.use("/auth", authRoutes);
 router.use("/students", studentRoutes);
 router.use("/teachers", teacherRoutes);

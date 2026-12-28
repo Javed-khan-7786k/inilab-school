@@ -112,7 +112,7 @@ export function withPageLoader<P extends object, TData = unknown>(
     rows,
     columns,
     hasAvatar,
-    minLoadingMs = 220,
+    minLoadingMs = 0,
     showSkeletonOnRefetch = false,
     fetchData,
     useLoader,

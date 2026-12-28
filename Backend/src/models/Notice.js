@@ -23,5 +23,7 @@ noticeSchema.set("toJSON", {
   },
 });
 
+noticeSchema.index({ createdAt: -1 });
+
 const Notice = mongoose.model("Notice", noticeSchema);
 export default Notice;

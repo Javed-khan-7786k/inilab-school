@@ -70,5 +70,7 @@ teacherSchema.set("toJSON", {
   },
 });
 
+teacherSchema.index({ name: 1 });
+
 const Teacher = mongoose.model("Teacher", teacherSchema);
 export default Teacher;

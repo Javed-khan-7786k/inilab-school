@@ -1,6 +1,5 @@
 import React from "react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
+import { loadJsPdf } from "../../Utils/exportLibs";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
@@ -38,7 +37,8 @@ export const FeeViewModal: React.FC<FeeViewModalProps> = ({
     a.click();
   };
 
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
+    const { jsPDF, autoTable } = await loadJsPdf();
     const doc = new jsPDF();
     
     doc.setFontSize(16);

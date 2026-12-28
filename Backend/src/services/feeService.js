@@ -184,20 +184,28 @@ export const feeService = {
       .limit(10);
 
     const studentIds = students.map(s => s._id);
-    // Query existing fees from MongoDB
-    const fees = await Fee.find({ studentId: { $in: studentIds } });
+    // Query existing fees and active fee structure in parallel to avoid N+1 DB calls
+    const [fees, structure] = await Promise.all([
+      Fee.find({ studentId: { $in: studentIds } }).lean(),
+      this.initFeeStructureInDb(),
+    ]);
     const feeMap = new Map();
     fees.forEach(f => feeMap.set(f.studentId.toString(), f));
 
-    // Resolve class tuition for each student from MongoDB
-    const results = [];
-    for (const s of students) {
+    const classRateMap = new Map();
+    (structure?.classRates || []).forEach(cr => {
+      classRateMap.set(String(cr.className).trim().toLowerCase(), cr.tuitionAmount);
+    });
+
+    // Resolve class tuition from in-memory map
+    const results = students.map(s => {
       const sId = s._id.toString();
-      let fee = feeMap.get(sId);
-      const tuition = await this.getTuitionForClass(s.className);
+      const fee = feeMap.get(sId);
+      const cleanClass = String(s.className || "").trim().toLowerCase();
+      const tuition = classRateMap.get(cleanClass) ?? 1500;
       const totalAnnualFee = tuition * 12;
 
-      results.push({
+      return {
         id: sId,
         studentId: sId,
         name: s.name,
@@ -213,9 +221,9 @@ export const feeService = {
         totalDue: fee ? fee.totalDue : totalAnnualFee,
         feeStatus: fee ? fee.status : "Unpaid",
         monthlyDetails: fee ? fee.monthlyDetails : generateDefaultMonthlyDetails(tuition),
-        feeRecordId: fee ? (fee.id || fee._id.toString()) : null,
-      });
-    }
+        feeRecordId: fee ? fee._id.toString() : null,
+      };
+    });
 
     return results;
   },
@@ -554,14 +562,25 @@ export const feeService = {
 
   // Sync all students in MongoDB to have accurate fee records matching class tuition
   async syncAllStudentsFees() {
-    const students = await Student.find();
-    let count = 0;
+    const [students, existingFees, structure] = await Promise.all([
+      Student.find({}).select("_id className").lean(),
+      Fee.find({}).select("studentId").lean(),
+      this.initFeeStructureInDb(),
+    ]);
+
+    const existingStudentIds = new Set(existingFees.map(f => f.studentId.toString()));
+    const classRateMap = new Map();
+    (structure?.classRates || []).forEach(cr => {
+      classRateMap.set(String(cr.className).trim().toLowerCase(), cr.tuitionAmount);
+    });
+
+    const toInsert = [];
     for (const student of students) {
-      const exists = await Fee.findOne({ studentId: student._id });
-      if (!exists) {
-        const monthlyTuition = await this.getTuitionForClass(student.className);
+      if (!existingStudentIds.has(student._id.toString())) {
+        const cleanClass = String(student.className || "").trim().toLowerCase();
+        const monthlyTuition = classRateMap.get(cleanClass) ?? 1500;
         const totalFee = monthlyTuition * 12;
-        await Fee.create({
+        toInsert.push({
           studentId: student._id,
           totalFee,
           totalPaid: 0,
@@ -569,9 +588,12 @@ export const feeService = {
           status: "Unpaid",
           monthlyDetails: generateDefaultMonthlyDetails(monthlyTuition),
         });
-        count++;
       }
     }
-    return { synced: count };
+
+    if (toInsert.length > 0) {
+      await Fee.insertMany(toInsert);
+    }
+    return { synced: toInsert.length };
   }
 };
