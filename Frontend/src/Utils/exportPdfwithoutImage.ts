@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type { ExportColumn } from './exportService';
+import { getExportBranding, type ExportColumn } from './exportService';
 import { loadJsPdf } from './exportLibs';
 // Helper to sanitize text and prevent garbled characters in PDF
 const sanitizeText = (value: unknown): string => {
@@ -28,7 +28,7 @@ export const exportPdf = async (
 ) => {
   const orientation = options.orientation || (columns.length > 5 ? 'landscape' : 'portrait');
 
-  const { jsPDF, autoTable } = await loadJsPdf();
+  const [{ jsPDF, autoTable }, branding] = await Promise.all([loadJsPdf(), getExportBranding()]);
   const doc = new jsPDF({ 
     unit: 'pt', 
     format: 'a4', 
@@ -122,7 +122,7 @@ export const exportPdf = async (
       doc.line(40, pageHeight - 45, pageWidth - 40, pageHeight - 45);
 
       // Footer text
-      doc.text("INILAB School Management System — Confidential Report", 40, pageHeight - 30);
+      doc.text(branding.footerText, 40, pageHeight - 30);
       doc.text(`Page ${pageData.pageNumber} of ${pageCount}`, pageWidth - 80, pageHeight - 30);
     },
   });

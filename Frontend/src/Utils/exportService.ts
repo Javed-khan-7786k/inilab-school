@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type ExcelJS from 'exceljs';
 import { loadExcelJS, loadJsPdf, loadPdfLib } from './exportLibs';
+import { schoolSettingApi } from '../services/api/schoolSettingApi';
 
 /**
  * Single place to customize Excel & PDF export branding, colors, and typography.
- * Edit values here to update all table exports across the app.
+ * `brandTitle` and `footerText` are used as fallbacks when DB school settings are unavailable.
  */
 export const EXPORT_THEME = {
   brandTitle: 'INILAB School Management System',
@@ -27,6 +28,25 @@ export const EXPORT_THEME = {
     footerTextRgb: [127, 140, 141] as [number, number, number],
   },
 } as const;
+
+let cachedBranding: { brandTitle: string; footerText: string; expiresAt: number } | null = null;
+
+/** Fetches school name from DB (cached 60s) with fallback to EXPORT_THEME. */
+export async function getExportBranding(): Promise<{ brandTitle: string; footerText: string }> {
+  if (cachedBranding && cachedBranding.expiresAt > Date.now()) {
+    return { brandTitle: cachedBranding.brandTitle, footerText: cachedBranding.footerText };
+  }
+  try {
+    const settings = await schoolSettingApi.getSettings();
+    const dbName = String(settings?.schoolProfile?.name || '').trim();
+    const brandTitle = dbName || EXPORT_THEME.brandTitle;
+    const footerText = dbName ? `${dbName} — Confidential Report` : EXPORT_THEME.footerText;
+    cachedBranding = { brandTitle, footerText, expiresAt: Date.now() + 60_000 };
+    return { brandTitle, footerText };
+  } catch {
+    return { brandTitle: EXPORT_THEME.brandTitle, footerText: EXPORT_THEME.footerText };
+  }
+}
 
 export interface ExportColumn {
   header: string;
@@ -489,7 +509,7 @@ export const exportExcelFromTemplate = async (
     maxImageFetchConcurrency = 8,
   } = options;
 
-  const ExcelJS = await loadExcelJS();
+  const [ExcelJS, branding] = await Promise.all([loadExcelJS(), getExportBranding()]);
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet(sheetName);
 
@@ -507,7 +527,7 @@ export const exportExcelFromTemplate = async (
   // 2. Header Branding Banners (Row 2, Row 3, Row 4)
   worksheet.mergeCells(`A2:${lastColLetter}2`);
   const titleCell = worksheet.getCell('A2');
-  titleCell.value = EXPORT_THEME.brandTitle;
+  titleCell.value = branding.brandTitle;
   titleCell.font = { name: EXPORT_THEME.fontFamily, size: 16, bold: true, color: { argb: EXPORT_THEME.excel.headerText } };
   titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
   titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EXPORT_THEME.excel.headerBg } };
@@ -726,7 +746,7 @@ export const exportPdfWithImages = async (
     imageSize = { width: 32, height: 32 },
   } = options;
 
-  const { jsPDF, autoTable } = await loadJsPdf();
+  const [{ jsPDF, autoTable }, branding] = await Promise.all([loadJsPdf(), getExportBranding()]);
   const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: preparedColumns.length > 5 ? 'landscape' : 'portrait' });
   const tableColumns = preparedColumns.map((col) => ({ header: col.header, dataKey: col.accessorKey }));
   const rows = preparedData.map((row) =>
@@ -801,7 +821,7 @@ export const exportPdfWithImages = async (
       doc.setLineWidth(0.5);
       doc.line(40, pageHeight - 45, pageWidth - 40, pageHeight - 45);
 
-      doc.text(EXPORT_THEME.footerText, 40, pageHeight - 32);
+      doc.text(branding.footerText, 40, pageHeight - 32);
       doc.text(`Page ${pageData.pageNumber} of ${pageCount}`, pageWidth - 80, pageHeight - 32);
     },
   });
